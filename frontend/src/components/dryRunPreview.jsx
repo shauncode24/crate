@@ -1,14 +1,13 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import './dryRunPreview.css';
 import SummaryStickyBar from './import/review/SummaryStickyBar.jsx';
-import ReadyTrackSection from './import/review/ReadyTrackSection.jsx';
+import AutoMatchedSection from './import/review/AutoMatchedSection.jsx';
 import ReviewTrackSection from './import/review/ReviewTrackSection.jsx';
-import NotFoundSection from './import/review/NotFoundSection.jsx';
 
 
 /**
  * ConfirmedState
- * Renders fallback view after the user confirms (in legacy or secondary flows).
+ * Renders fallback view after the user confirms.
  */
 function ConfirmedState({ readyCount, onBack }) {
   return (
@@ -31,7 +30,7 @@ function ConfirmedState({ readyCount, onBack }) {
 
 /**
  * DryRunPreview
- * Orchestrates SummaryStickyBar, ReadyTrackSection, ReviewTrackSection, and NotFoundSection.
+ * Orchestrates SummaryStickyBar, ReviewTrackSection, AutoMatchedSection, and bottom banner.
  */
 export default function DryRunPreview({
   resolvedMatches = [],
@@ -42,6 +41,9 @@ export default function DryRunPreview({
   nearDuplicateTrackIds = {},
   hasPlaylist = true,
 }) {
+  const [dismissMissingBanner, setDismissMissingBanner] = useState(false);
+  const [activeReviewIndex, setActiveReviewIndex] = useState(0);
+
   // Review state: { [originalIndex]: { resolved, chosen, skipped } }
   const [reviewState, setReviewState] = useState(() => {
     const initial = {};
@@ -75,8 +77,40 @@ export default function DryRunPreview({
         missing.push(item);
       }
     });
+
+    // Sort ambiguous review items by confidence score ascending (lowest score first = floats to top)
+    review.sort((a, b) => {
+      const scoreA = a.match.topCandidates?.[0]?.score?.final ?? (a.match.allCandidates?.[0]?.score?.final ?? 0);
+      const scoreB = b.match.topCandidates?.[0]?.score?.final ?? (b.match.allCandidates?.[0]?.score?.final ?? 0);
+      return scoreA - scoreB;
+    });
+
     return { readyItems: ready, reviewItems: review, missingItems: missing };
   }, [resolvedMatches]);
+
+  // Global keydown listener for arrow navigation
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Avoid navigating if user is actively searching manually
+      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        if (activeReviewIndex > 0) {
+          setActiveReviewIndex((prev) => prev - 1);
+        }
+      } else if (e.key === 'ArrowRight') {
+        if (activeReviewIndex < reviewItems.length - 1) {
+          setActiveReviewIndex((prev) => prev + 1);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activeReviewIndex, reviewItems.length]);
 
   const handleSelectCandidate = useCallback((originalIndex, candidate) => {
     setReviewState((prev) => {
@@ -193,11 +227,25 @@ export default function DryRunPreview({
         reviewPendingCount={reviewPendingCount}
         missingCount={missingItems.length}
         onConfirm={handleConfirm}
+        onSelectAllHighest={handleSelectAllHighest}
         hasPlaylist={hasPlaylist}
       />
 
-      {/* Auto-resolved tracks collapsible list */}
-      <ReadyTrackSection
+      {/* Ambiguous candidates picking wizard */}
+      <ReviewTrackSection
+        items={reviewItems}
+        activeReviewIndex={activeReviewIndex}
+        setActiveReviewIndex={setActiveReviewIndex}
+        reviewState={reviewState}
+        onSelectCandidate={handleSelectCandidate}
+        onSelectSkip={handleSelectSkip}
+        onManualSearch={onManualSearch}
+        exactTrackIds={exactTrackIds}
+        nearDuplicateTrackIds={nearDuplicateTrackIds}
+      />
+
+      {/* Auto-resolved tracks collapsed list */}
+      <AutoMatchedSection
         items={readyItems}
         reviewState={reviewState}
         onReviewChange={handleSelectCandidate}
@@ -205,20 +253,36 @@ export default function DryRunPreview({
         nearDuplicateTrackIds={nearDuplicateTrackIds}
       />
 
-      {/* Ambiguous candidates picking checklist */}
-      <ReviewTrackSection
-        items={reviewItems}
-        reviewState={reviewState}
-        onSelectCandidate={handleSelectCandidate}
-        onSelectSkip={handleSelectSkip}
-        onSelectAllHighest={handleSelectAllHighest}
-        onManualSearch={onManualSearch}
-        exactTrackIds={exactTrackIds}
-        nearDuplicateTrackIds={nearDuplicateTrackIds}
-      />
-
-      {/* Missing tracks list */}
-      <NotFoundSection items={missingItems} />
+      {/* Bottom Not Found Banner */}
+      {missingItems.length > 0 && !dismissMissingBanner && (
+        <div className="drp-missing-banner">
+          <div className="drp-missing-banner__content">
+            <span className="drp-missing-banner__text">
+              ⚠️ <strong>{missingItems.length}</strong> track{missingItems.length !== 1 ? 's' : ''} could not be matched on Spotify.
+            </span>
+            <button
+              type="button"
+              className="drp-missing-banner__copy-btn"
+              onClick={() => {
+                const text = missingItems.map(({ match }) => {
+                  return `${match.parsedSong.title}${match.parsedSong.artist ? ` - ${match.parsedSong.artist}` : ''}`;
+                }).join('\n');
+                navigator.clipboard.writeText(text);
+                alert('Copied missing tracks list to clipboard!');
+              }}
+            >
+              Copy list
+            </button>
+          </div>
+          <button
+            type="button"
+            className="drp-missing-banner__dismiss-btn"
+            onClick={() => setDismissMissingBanner(true)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
     </div>
   );
 }

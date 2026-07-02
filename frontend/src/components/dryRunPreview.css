@@ -1,28 +1,32 @@
 /* ==========================================================================
-   dryRunPreview.css — Phase 9 & 10 UI Restructure (Optimized Paddings)
+   dryRunPreview.css — WIZARD LAYOUT DESIGN OVERHAUL (MATCHED & COLLAPSED HEIGHTS)
    ========================================================================== */
 
 .drp {
   display: flex;
   flex-direction: column;
-  gap: 16px; /* Reduced gap from 24px */
+  gap: 16px;
   width: 100%;
+  padding-bottom: 80px; /* Space for sticky bottom missing banner */
 }
 
 /* --------------------------------------------------------------------------
    1. Summary Sticky Bar
    -------------------------------------------------------------------------- */
-
 .drp-sticky-summary {
   position: sticky;
-  top: 64px; /* Sticks right below topnav */
+  top: 54px; /* Sticks right below topnav */
   z-index: 40;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md); /* Reduced border radius */
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
-  padding: 10px 18px; /* Reduced from 16px 24px */
+  padding: 10px 18px;
   transition: all 0.25s ease;
+  max-width: 800px; /* Matched to song card width */
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .drp-sticky-summary__inner {
@@ -36,7 +40,7 @@
 .drp-sticky-summary__counts {
   display: flex;
   align-items: center;
-  gap: 16px; /* Reduced from 20px */
+  gap: 16px;
   flex-wrap: wrap;
 }
 
@@ -45,7 +49,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13.5px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .drp-sticky-count__icon {
@@ -54,7 +58,6 @@
   flex-shrink: 0;
 }
 
-/* Specific Counter Colors */
 .drp-sticky-count--ready {
   color: var(--brand);
 }
@@ -69,7 +72,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-left: auto;
 }
 
 .drp-sticky-summary__context {
@@ -79,13 +81,13 @@
 }
 
 .drp-sticky-btn {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   border-radius: var(--radius-full);
   border: none;
   cursor: pointer;
-  padding: 10px 20px; /* Reduced padding */
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 10px 20px;
+  transition: all 0.2s ease;
 }
 
 .drp-sticky-btn--enabled {
@@ -96,8 +98,17 @@
 
 .drp-sticky-btn--enabled:hover {
   background: var(--brand-hover);
-  box-shadow: 0 4px 12px rgba(29, 185, 84, 0.25);
   transform: translateY(-1px);
+}
+
+.drp-sticky-btn--secondary {
+  background: transparent;
+  color: var(--text-h);
+  border: 1px solid var(--border);
+}
+
+.drp-sticky-btn--secondary:hover {
+  background: var(--border);
 }
 
 .drp-sticky-btn--disabled {
@@ -106,7 +117,6 @@
   cursor: not-allowed;
 }
 
-/* Redesigned Warning Banner */
 .drp-sticky-summary__warning-banner {
   display: flex;
   align-items: center;
@@ -133,283 +143,521 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
 }
 
 /* --------------------------------------------------------------------------
-   2. Collapsible Sections (Ready, Needs Review, Not Found)
+   2. One-at-a-Time Wizard Controls & Layout
    -------------------------------------------------------------------------- */
-
-.collapsible-section {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md); /* Reduced border radius */
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+.review-wizard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
 }
 
-.collapsible-section__header {
+.review-wizard__meta-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 24px; /* Reduced from 24px 32px */
-  cursor: pointer;
-  user-select: none;
+  padding: 0 4px;
+  font-size: 14px;
+  max-width: 800px; /* Matched to card width */
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.collapsible-section__header:hover {
-  background: rgba(0, 0, 0, 0.015);
+.review-wizard__progress-text {
+  color: var(--text);
 }
 
-html[data-theme='dark'] .collapsible-section__header:hover {
-  background: rgba(255, 255, 255, 0.015);
+.review-wizard__tally {
+  color: var(--text-muted);
+  font-weight: 600;
 }
 
-.collapsible-section__title-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.collapsible-section__icon-wrapper {
-  width: 28px; /* Reduced from 32px */
-  height: 28px;
-  border-radius: 50%;
+.review-wizard__container {
+  position: relative; /* Context for absolute arrow buttons */
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  max-width: 800px; /* Match card width exactly */
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 
-.collapsible-section__icon {
-  width: 13px;
-  height: 13px;
+/* Absolute Navigation Arrow Buttons */
+.review-wizard__nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
 }
 
-.collapsible-section__title {
-  font-size: 16px; /* Reduced from 18px */
+.review-wizard__nav-btn--left {
+  left: -60px; /* Positioned outside of card boundaries inside page gutters */
+}
+
+.review-wizard__nav-btn--right {
+  right: -60px; /* Positioned outside of card boundaries inside page gutters */
+}
+
+.review-wizard__nav-btn:hover:not(:disabled) {
+  background: var(--text-h);
+  color: var(--bg-elevated);
+  border-color: var(--text-h);
+  transform: translateY(-50%) scale(1.05); /* Retain vertical centering on hover */
+}
+
+.review-wizard__nav-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.review-wizard__nav-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Wizard Active Card */
+.review-wizard-card {
+  width: 100%;
+  max-width: 800px; /* Exact match with sticky header */
+  min-height: auto; /* Removed fixed 380px/420px height limits so it wraps perfectly */
+  box-sizing: border-box;
+}
+
+/* Wizard empty / success state screen */
+.review-wizard-empty {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 40px 24px;
+  text-align: center;
+  max-width: 680px; /* Match card width */
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+.review-wizard-empty__icon {
+  font-size: 40px;
+  animation: bounce 2s infinite;
+}
+
+.review-wizard-empty__title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-h);
+}
+
+.review-wizard-empty__subtitle {
+  font-size: 14px;
+  color: var(--text-muted);
+  max-width: 380px;
+  line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   3. Song Review Block & Alternates Swatches
+   -------------------------------------------------------------------------- */
+.song-review-block {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.song-review-block__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.song-review-block__title {
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-h);
 }
 
-.collapsible-section__badge {
-  font-size: 11.5px;
+.song-review-block__artist-header {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.song-review-block__status-badge {
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 1px 6px;
+  letter-spacing: 0.5px;
+  padding: 2.5px 8px;
   border-radius: var(--radius-full);
 }
 
-.collapsible-section__chevron {
-  width: 16px;
-  height: 16px;
-  color: var(--text-muted);
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.collapsible-section--open .collapsible-section__chevron {
-  transform: rotate(180deg);
-}
-
-.collapsible-section__body {
-  border-top: 1px solid var(--border);
-  padding: 20px 24px; /* Reduced from 32px */
-  background: var(--bg);
-}
-
-/* Color Overrides for Sections */
-.collapsible-section--ready .collapsible-section__icon-wrapper {
-  background: rgba(29, 185, 84, 0.08);
-  color: var(--brand);
-}
-.collapsible-section--ready .collapsible-section__badge {
-  background: rgba(29, 185, 84, 0.1);
-  color: var(--brand);
-}
-
-.collapsible-section--review .collapsible-section__icon-wrapper {
-  background: rgba(255, 164, 43, 0.08);
-  color: var(--warning);
-}
-.collapsible-section--review .collapsible-section__badge {
-  background: rgba(255, 164, 43, 0.1);
+.song-review-block__status-badge--pending {
+  background: var(--warning-bg);
   color: var(--warning);
 }
 
-.collapsible-section--missing .collapsible-section__icon-wrapper {
-  background: rgba(0, 0, 0, 0.05);
-  color: var(--text-muted);
+.song-review-block__status-badge--picked {
+  background: var(--success-bg);
+  color: var(--brand);
 }
-html[data-theme='dark'] .collapsible-section--missing .collapsible-section__icon-wrapper {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-muted);
-}
-.collapsible-section--missing .collapsible-section__badge {
+
+.song-review-block__status-badge--skipped {
   background: var(--border);
   color: var(--text-muted);
 }
 
-/* --------------------------------------------------------------------------
-   3. Ready Track Item Row Design
-   -------------------------------------------------------------------------- */
-
-.ready-tracks-list {
+.song-review-block__body {
+  padding: 16px 18px; /* Slightly more compact body spacing */
   display: flex;
   flex-direction: column;
-  gap: 8px; /* Reduced gap */
+  gap: 14px;
 }
 
-.ready-track-item {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 12px 16px; /* Reduced padding from 16px 20px */
+/* Primary Card Styling (Active Candidate) */
+.review-primary-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
   transition: all 0.2s ease;
 }
 
-.ready-track-item__main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.review-primary-card--selected {
+  border-color: var(--brand);
+  background: rgba(29, 185, 84, 0.03);
 }
 
-.ready-track-item__info {
+.review-primary-card__thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.review-primary-card__info {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  flex: 1;
+  flex-grow: 1;
+  min-width: 0;
 }
 
-.ready-track-item__title {
+.review-primary-card__title {
   font-size: 14.5px;
   font-weight: 700;
   color: var(--text-h);
   display: flex;
   align-items: center;
-  gap: 6px;
-  line-height: 1.4;
+  gap: 8px;
 }
 
-.ready-track-item__subtext {
-  font-size: 12.5px;
+.review-primary-card__artist {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.review-primary-card__album {
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
-.ready-track-item__meta {
-  margin-left: auto;
-  margin-right: 16px;
+.review-primary-card__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
-.ready-track-item__score {
-  font-family: var(--mono);
+.review-primary-card__score {
   font-size: 11px;
   font-weight: 700;
-  color: var(--text-muted);
-  background: var(--border);
-  padding: 1px 5px;
+  color: var(--brand);
+  background: rgba(29, 185, 84, 0.1);
+  padding: 2px 6px;
   border-radius: var(--radius-sm);
 }
 
-.ready-track-item__toggle {
-  background: none;
+.review-primary-card__confirm-btn {
+  background: var(--brand);
+  color: #ffffff;
   border: none;
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
   transition: all 0.15s ease;
 }
 
-.ready-track-item__toggle:hover {
-  color: var(--text-h);
-  background: var(--border);
+.review-primary-card__confirm-btn:hover {
+  background: var(--brand-hover);
 }
 
-.ready-track-item__expansion {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--border);
+.review-primary-card__confirmed-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+/* Swatches Option List styling (Chips layout) */
+.review-swatches-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
-/* Skipped States */
-.ready-track-item--skipped {
-  opacity: 0.65;
+.review-swatches-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 8px;
 }
-.ready-track-item__skipped {
+
+.review-swatches-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.review-swatch {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
-  width: 100%;
-}
-.ready-track-item__skipped-label {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--danger);
-  background: var(--danger-bg);
-  padding: 1px 5px;
-  border-radius: 3px;
-}
-.ready-track-item__skipped-title {
-  color: var(--text-muted);
-  text-decoration: line-through;
-}
-
-/* Badges */
-.ready-track-item__badge {
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 1px 5px;
-  border-radius: 3px;
-}
-.ready-track-item__badge--override {
-  background: rgba(29, 185, 84, 0.1);
-  color: var(--brand);
-}
-.ready-track-item__badge--warning {
-  background: var(--danger-bg);
-  color: var(--danger);
-}
-
-/* --------------------------------------------------------------------------
-   4. Option Cards & Radio Options (Unified for alternates & review options)
-   -------------------------------------------------------------------------- */
-
-.review-alternates-picker {
   background: var(--bg);
   border: 1px solid var(--border);
+  padding: 5px 10px; /* Slightly more compact chip padding */
   border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  max-width: 100%;
+  text-align: left;
+}
+
+.review-swatch:hover {
+  border-color: var(--text-muted);
+  background: var(--bg-elevated);
+}
+
+.review-swatch--active {
+  border-color: var(--brand);
+  background: rgba(29, 185, 84, 0.05);
+}
+
+.review-swatch__thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 2px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.review-swatch__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.review-swatch__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-h);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.review-swatch__dup-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warning);
+  display: inline-block;
+}
+
+.review-swatch__artist {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Actions Row inside Review block */
+.song-review-block__actions-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  border-top: 1px dashed var(--border);
+  padding-top: 10px; /* Slightly more compact */
+}
+
+.review-action-btn {
+  background: none;
+  border: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.review-action-btn:hover {
+  color: var(--text-h);
+}
+
+.review-action-btn--active {
+  background: var(--border);
+  color: var(--text-h);
+}
+
+.review-action-btn--danger:hover {
+  color: var(--danger);
+}
+
+/* Skipped and Undo buttons */
+.song-review-block--skipped {
+  border-color: rgba(233, 20, 41, 0.35) !important;
+  background: rgba(233, 20, 41, 0.015) !important;
+}
+
+html[data-theme='dark'] .song-review-block--skipped {
+  background: rgba(233, 20, 41, 0.03) !important;
+}
+
+.song-review-block__skipped-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(233, 20, 41, 0.08);
+  border: 1px solid rgba(233, 20, 41, 0.15);
+  border-radius: var(--radius-md);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.song-review-block__skipped-message {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.song-review-block__contents--skipped {
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
+.review-undo-btn {
+  background: var(--danger);
+  color: #ffffff;
+  border: none;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.review-undo-btn:hover {
+  opacity: 0.9;
+}
+
+/* Manual search boxes */
+.review-manual-search-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 12px;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.review-manual-search-box__row {
+  display: flex;
   gap: 10px;
 }
 
-.review-alternates-picker__label {
-  font-size: 11px;
-  font-weight: 700;
+.review-manual-input {
+  flex: 1;
+  padding: 10px 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   color: var(--text-h);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: 13px;
+  outline: none;
 }
 
-.review-alternates-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.review-manual-btn {
+  background: var(--text-h);
+  color: var(--bg-elevated);
+  border: none;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 
-/* Music Thumbnail */
+.review-manual-error {
+  font-size: 12px;
+  color: var(--danger);
+  margin: 0;
+  font-weight: 600;
+}
+
+.review-manual-notice {
+  font-size: 12px;
+  color: var(--brand);
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Thumbnails */
 .review-thumb {
-  width: 36px; /* Reduced from 44px */
+  width: 36px;
   height: 36px;
   border-radius: var(--radius-sm);
   object-fit: cover;
   flex-shrink: 0;
 }
+
 .review-thumb--placeholder {
   background: var(--border);
   color: var(--text-muted);
@@ -420,107 +668,139 @@ html[data-theme='dark'] .collapsible-section--missing .collapsible-section__icon
   justify-content: center;
 }
 
-/* Unified Option Card (Resets Button/Label style to look identical) */
-.review-option-card {
-  display: flex;
-  align-items: center;
-  gap: 12px; /* Reduced from 16px */
-  padding: 10px 14px; /* Reduced padding */
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-sm);
+/* --------------------------------------------------------------------------
+   4. Collapsible Auto Matched Summary View
+   -------------------------------------------------------------------------- */
+.collapsible-section {
   background: var(--bg-elevated);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  position: relative;
-  user-select: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: all 0.25s ease;
+  max-width: 680px; /* Matched to song cards */
+  margin: 0 auto;
   width: 100%;
-  text-align: left;
-  font: inherit;
-  color: inherit;
   box-sizing: border-box;
 }
 
-.review-option-card:hover {
-  border-color: var(--text-muted);
+.collapsible-section__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  cursor: pointer;
+  user-select: none;
 }
 
-.review-option-card--selected {
-  border-color: var(--brand);
-  background: rgba(29, 185, 84, 0.02);
+.collapsible-section__header:hover {
+  background: rgba(0, 0, 0, 0.015);
 }
 
-html[data-theme='dark'] .review-option-card--selected {
-  background: rgba(29, 185, 84, 0.04);
+.collapsible-section__title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-/* Custom Radio Dot (16px) */
-.review-option-card__radio-wrapper {
-  position: relative;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-.review-option-card__radio-input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.review-option-card__radio-custom {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 16px;
-  width: 16px;
-  background-color: var(--bg-elevated);
-  border: 2px solid var(--border);
+.collapsible-section__icon-wrapper {
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.collapsible-section__icon {
+  width: 14px;
+  height: 14px;
+}
+
+.collapsible-section__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.collapsible-section__badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.collapsible-section__edit-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px 8px;
+}
+
+.collapsible-section__edit-btn:hover {
+  color: var(--text-h);
+}
+
+.collapsible-section__body {
+  border-top: 1px solid var(--border);
+  padding: 16px 20px;
+  background: var(--bg);
+}
+
+.collapsible-section--auto .collapsible-section__icon-wrapper {
+  background: rgba(29, 185, 84, 0.08);
+  color: var(--brand);
+}
+
+.collapsible-section--auto .collapsible-section__badge {
+  background: rgba(29, 185, 84, 0.1);
+  color: var(--brand);
+}
+
+/* Compact Auto track items list */
+.auto-tracks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auto-track-item {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
   transition: all 0.15s ease;
 }
 
-.review-option-card__radio-input:checked ~ .review-option-card__radio-custom {
-  border-color: var(--brand);
+.auto-track-item__main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-/* Green dot for input selection */
-.review-option-card__radio-input:checked ~ .review-option-card__radio-custom::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--brand);
+.auto-track-item__num {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 700;
+  width: 20px;
 }
 
-/* Green dot for custom button selection in Ready section alternates list */
-.review-option-card__radio-dot {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--brand);
-}
-
-.review-option-card--selected .review-option-card__radio-custom {
-  border-color: var(--brand);
-}
-
-/* Card details styling */
-.review-option-card__info {
+.auto-track-item__info {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1;
+  flex-grow: 1;
   min-width: 0;
 }
 
-.review-option-card__title {
+.auto-track-item__title {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--text-h);
@@ -530,412 +810,271 @@ html[data-theme='dark'] .review-option-card--selected {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
 }
 
-.review-duplicate-badge {
+.auto-track-item__artist {
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auto-track-item__badge {
   font-size: 9.5px;
   font-weight: 600;
   padding: 1px 4px;
   border-radius: 3px;
-  text-transform: uppercase;
 }
 
-.review-duplicate-badge--danger {
-  background: var(--danger-bg);
-  color: var(--danger);
-}
-
-.review-duplicate-badge--warning {
-  background: var(--warning-bg);
-  color: #d97706;
-}
-html[data-theme='dark'] .review-duplicate-badge--warning {
-  color: var(--warning);
-}
-
-.review-option-card__artist {
-  font-size: 12.5px;
-  color: var(--text-muted);
-}
-
-.review-option-card__album {
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
-
-.review-option-card__score {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-muted);
-  background: var(--border);
-  padding: 1px 5px;
-  border-radius: var(--radius-sm);
-  margin-right: 4px;
-}
-
-/* Manual Trigger Card */
-.review-option-card--manual-trigger {
-  padding: 10px 14px;
-}
-.review-option-card__manual-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-h);
-}
-
-/* Actions footer link */
-.review-alternates-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 4px;
-}
-
-.review-text-btn {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  padding: 4px 6px;
-  transition: color 0.15s;
-}
-
-.review-text-btn:hover {
-  color: var(--text-h);
-}
-
-.review-text-btn--danger:hover {
-  color: var(--danger);
-}
-
-.review-reset-btn {
-  align-self: flex-start;
-  background: var(--border);
-  border: none;
-  color: var(--text-h);
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-
-.review-reset-btn:hover {
-  opacity: 0.9;
-}
-
-/* --------------------------------------------------------------------------
-   5. Needs Review Section Specifics
-   -------------------------------------------------------------------------- */
-
-.review-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 12px; /* Reduced from 20px */
-}
-
-/* Redesigned Select All button */
-.review-toolbar-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--bg-elevated);
-  color: var(--text-h);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 6px 14px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: var(--shadow-sm);
-}
-
-.review-toolbar-btn:hover {
-  background: var(--text-h);
-  color: var(--bg-elevated);
-  border-color: var(--text-h);
-}
-
-.review-toolbar-btn__icon {
-  width: 13px;
-  height: 13px;
-  color: var(--warning);
-}
-
-.review-tracks-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px; /* Reduced gap from 24px */
-}
-
-.song-review-block {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md); /* Reduced radius */
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-  transition: all 0.2s ease;
-}
-
-.song-review-block__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 16px; /* Reduced padding from 16px 20px */
-  background: var(--border);
-  border-bottom: 1px solid var(--border);
-}
-
-.song-review-block__title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-h);
-}
-
-.song-review-block__artist-header {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-/* Status Pill */
-.song-review-block__status-badge {
-  font-size: 9.5px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: var(--radius-full);
-  letter-spacing: 0.5px;
-}
-
-.song-review-block__status-badge--pending {
-  background: var(--warning-bg);
-  color: #b45309;
-}
-html[data-theme='dark'] .song-review-block__status-badge--pending {
-  color: var(--warning);
-}
-
-.song-review-block__status-badge--picked {
+.auto-track-item__badge--override {
   background: rgba(29, 185, 84, 0.1);
   color: var(--brand);
 }
 
-.song-review-block__status-badge--skipped {
-  background: rgba(0, 0, 0, 0.05);
-  color: var(--text-muted);
-}
-html[data-theme='dark'] .song-review-block__status-badge--skipped {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.song-review-block__body {
-  padding: 14px 16px; /* Reduced from 20px */
-  display: flex;
-  flex-direction: column;
-  gap: 12px; /* Reduced from 16px */
-}
-
-.song-review-options-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-/* Expanded Manual Search form block */
-.review-manual-search-box {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px; /* Reduced padding */
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.review-manual-search-box__row {
-  display: flex;
-  gap: 8px;
-}
-
-.review-manual-input {
-  flex: 1;
-  padding: 8px 10px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text-h);
-  font-size: 13px;
-  font-family: var(--sans);
-  outline: none;
-  transition: border-color 0.15s ease;
-}
-
-.review-manual-input:focus {
-  border-color: var(--text-h);
-}
-
-.review-manual-btn {
-  background: var(--text-h);
-  color: var(--bg-elevated);
-  border: none;
-  padding: 8px 14px;
-  font-size: 12.5px;
-  font-weight: 700;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-
-.review-manual-btn:hover {
-  opacity: 0.9;
-}
-
-.review-manual-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.review-manual-error {
-  font-size: 11.5px;
-  color: var(--danger);
-}
-
-.review-manual-notice {
-  font-size: 11.5px;
-  color: var(--brand);
-}
-
-/* Skip Track Bottom Action button */
-.song-review-block__actions {
-  display: flex;
-  justify-content: center;
-  padding-top: 2px;
-}
-
-.review-skip-btn {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  transition: all 0.15s ease;
-}
-
-.review-skip-btn:hover {
-  color: var(--danger);
-  background: var(--danger-bg);
-}
-
-.review-skip-btn--skipped {
-  color: var(--danger);
-  text-decoration: none;
-  font-weight: 700;
-}
-
-/* Review Track Footer Info */
-.review-section-footer {
-  text-align: center;
-  padding: 12px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-/* --------------------------------------------------------------------------
-   6. Not Found Section Item rows
-   -------------------------------------------------------------------------- */
-
-.missing-tracks-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.missing-track-item {
+.auto-track-item__actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px; /* Reduced padding from 12px 16px */
-  border-bottom: 1px solid var(--border);
+  margin-left: auto;
 }
 
-.missing-track-item:last-child {
-  border-bottom: none;
-}
-
-.missing-track-item__index {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--text-muted);
-  width: 16px;
-}
-
-.missing-track-item__info {
-  font-size: 13.5px;
-}
-
-.missing-track-item__title {
+.auto-track-item__action-btn {
+  background: none;
+  border: none;
+  font-size: 12px;
   font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 4px 6px;
+}
+
+.auto-track-item__action-btn:hover {
   color: var(--text-h);
 }
 
-.missing-track-item__artist {
+.auto-track-item__action-btn--reset {
+  color: var(--danger);
+}
+
+.auto-track-item__expansion {
+  margin-top: 10px;
+  border-top: 1px dashed var(--border);
+  padding-top: 10px;
+}
+
+.auto-track-item--skipped {
+  opacity: 0.6;
+}
+
+.auto-track-item__skipped {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-grow: 1;
+}
+
+.auto-track-item__skipped-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--danger);
+  background: var(--danger-bg);
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
+.auto-track-item__skipped-title {
+  text-decoration: line-through;
   color: var(--text-muted);
+  font-size: 13px;
 }
 
 /* --------------------------------------------------------------------------
-   7. Responsiveness
+   5. Bottom Not Found Dismissible Banner
    -------------------------------------------------------------------------- */
+.drp-missing-banner {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 40px);
+  max-width: 680px; /* Matched to song cards */
+  z-index: 50;
+  background: rgba(24, 24, 24, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+  padding: 12px 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  animation: drpBannerSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  color: #ffffff;
+  box-sizing: border-box;
+}
+
+html[data-theme='light'] .drp-missing-banner {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  color: var(--text-h);
+}
+
+.drp-missing-banner__content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.drp-missing-banner__text {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.drp-missing-banner__copy-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+html[data-theme='light'] .drp-missing-banner__copy-btn {
+  background: var(--border);
+  color: var(--text-h);
+}
+
+.drp-missing-banner__copy-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+html[data-theme='light'] .drp-missing-banner__copy-btn:hover {
+  background: #e2e2e2;
+}
+
+.drp-missing-banner__dismiss-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+html[data-theme='light'] .drp-missing-banner__dismiss-btn {
+  color: var(--text-muted);
+}
+
+.drp-missing-banner__dismiss-btn:hover {
+  color: #ffffff;
+}
+html[data-theme='light'] .drp-missing-banner__dismiss-btn:hover {
+  color: var(--text-h);
+}
+
+@keyframes drpBannerSlideUp {
+  from {
+    transform: translate(-50%, 40px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. General Thumbnails & Duplicate Vocabs
+   -------------------------------------------------------------------------- */
+.review-thumb--small {
+  width: 32px;
+  height: 32px;
+}
+
+.review-duplicate-badge {
+  background: var(--warning-bg);
+  border: 1px solid rgba(255, 164, 43, 0.2);
+  color: #d97706;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  text-transform: uppercase;
+}
+html[data-theme='dark'] .review-duplicate-badge {
+  color: var(--warning);
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. Responsive adjustments
+   -------------------------------------------------------------------------- */
+@media (max-width: 820px) {
+  .review-wizard__container {
+    padding: 0 56px; /* Padding for inline navigation arrows */
+  }
+  .review-wizard__nav-btn--left {
+    left: 8px;
+  }
+  .review-wizard__nav-btn--right {
+    right: 8px;
+  }
+}
 
 @media (max-width: 768px) {
-  .drp-sticky-summary {
-    position: static; /* Unstick on mobile screen sizes to conserve space */
-    padding: 12px;
-  }
-  
   .drp-sticky-summary__inner {
     flex-direction: column;
     align-items: stretch;
   }
-
   .drp-sticky-summary__actions {
-    margin-left: 0;
     justify-content: space-between;
+    margin-left: 0;
   }
-
-  .collapsible-section__header {
-    padding: 12px 16px;
+  .drp-sticky-summary__counts {
+    justify-content: space-around;
   }
-
-  .collapsible-section__body {
-    padding: 12px 16px;
+  .review-swatches-list {
+    flex-direction: column;
+    align-items: stretch;
   }
-
-  .ready-track-item__main {
+  .review-swatch {
+    max-width: 100%;
+  }
+  .review-primary-card {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 12px;
   }
-
-  .ready-track-item__meta {
-    margin-left: 0;
-    margin-right: 0;
+  .review-primary-card__meta {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
   }
-  
-  .ready-track-item__toggle {
-    align-self: flex-end;
+  .drp-missing-banner {
+    flex-direction: column;
+    align-items: stretch;
+    bottom: 10px;
+    width: calc(100% - 20px);
+  }
+  .drp-missing-banner__content {
+    justify-content: space-between;
   }
 }

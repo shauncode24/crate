@@ -10,6 +10,7 @@ export default function SummaryStickyBar({
   reviewPendingCount = 0,
   missingCount = 0,
   onConfirm,
+  onSelectAllHighest,
   hasPlaylist = true,
 }) {
   const canConfirm = reviewPendingCount === 0;
@@ -58,6 +59,16 @@ export default function SummaryStickyBar({
 
         {/* Action Button & Context */}
         <div className="drp-sticky-summary__actions">
+          {reviewPendingCount > 0 && onSelectAllHighest && (
+            <button
+              type="button"
+              className="drp-sticky-btn drp-sticky-btn--secondary"
+              onClick={onSelectAllHighest}
+              title="Auto-select the highest rated Spotify match for all ambiguous tracks"
+            >
+              Use Best Matches
+            </button>
+          )}
           <span className="drp-sticky-summary__context">{playlistContext}</span>
           <button
             type="button"
