@@ -310,12 +310,18 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
   padding: 12px 18px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
+  height: 48px; /* Fixed height for clean consistency */
+  box-sizing: border-box;
 }
 
 .song-review-block__title {
   font-size: 15px;
   font-weight: 700;
   color: var(--text-h);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 80%; /* Leaves space for the status badge */
 }
 
 .song-review-block__artist-header {
@@ -358,11 +364,13 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px;
+  padding: 14px 14px;
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg);
   transition: all 0.2s ease;
+  height: 100px; /* Fixed height for visual consistency across tracks */
+  box-sizing: border-box;
 }
 
 .review-primary-card--selected {
@@ -384,6 +392,7 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
   gap: 3px;
   flex-grow: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 .review-primary-card__title {
@@ -393,17 +402,26 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
   display: flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .review-primary-card__artist {
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .review-primary-card__album {
   font-size: 11.5px;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .review-primary-card__meta {
@@ -458,13 +476,15 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  margin-top: 8px;
 }
 
 .review-swatches-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  height: 94px; /* Fixed height for exactly 2 rows of chips to prevent card height jumps */
+  align-items: flex-start; /* Prevent individual chips from stretching vertically */
+  align-content: flex-start; /* Keep rows packed tightly at the top */
 }
 
 .review-swatch {
@@ -592,6 +612,12 @@ html[data-theme='dark'] .song-review-block--skipped {
   gap: 8px;
 }
 
+.song-review-block__contents {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .song-review-block__contents--skipped {
   opacity: 0.5;
   transition: opacity 0.2s ease;
@@ -694,7 +720,7 @@ html[data-theme='dark'] .song-review-block--skipped {
   box-shadow: var(--shadow-sm);
   overflow: hidden;
   transition: all 0.25s ease;
-  max-width: 680px; /* Matched to song cards */
+  max-width: 800px; /* Matched to song cards */
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
@@ -915,7 +941,7 @@ html[data-theme='dark'] .song-review-block--skipped {
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 40px);
-  max-width: 680px; /* Matched to song cards */
+  max-width: 800px; /* Matched to song cards */
   z-index: 50;
   background: rgba(24, 24, 24, 0.96);
   backdrop-filter: blur(10px);
@@ -1054,36 +1080,70 @@ html[data-theme='dark'] .review-duplicate-badge {
   }
 }
 
+/* Mobile nav defaults */
+.review-wizard__mobile-nav {
+  display: none;
+}
+
 @media (max-width: 768px) {
-  .drp-sticky-summary__inner {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .drp-sticky-summary__actions {
-    justify-content: space-between;
-    margin-left: 0;
-  }
-  .drp-sticky-summary__counts {
-    justify-content: space-around;
-  }
-  .review-swatches-list {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .review-swatch {
-    max-width: 100%;
-  }
+  /* Let primary card expand vertically on mobile to prevent squishing */
   .review-primary-card {
+    height: auto !important;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 12px;
+    padding: 14px;
   }
+  
+  .review-primary-card__info {
+    width: 100%;
+  }
+
   .review-primary-card__meta {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
     width: 100%;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    margin-top: 4px;
   }
+
+  /* Sticky Summary responsive column layout */
+  .drp-sticky-summary {
+    padding: 12px 14px 14px 14px;
+    gap: 10px;
+  }
+
+  .drp-sticky-summary__counts-row {
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .drp-sticky-summary__actions-row {
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .drp-sticky-summary__context {
+    text-align: center;
+    order: -1;
+    margin-bottom: 2px;
+  }
+
+  .drp-sticky-btn {
+    width: 100%;
+    padding: 10px;
+    text-align: center;
+  }
+
+  /* Allow swatches to fold naturally and not exceed screen height limits */
+  .review-swatches-list {
+    height: auto !important;
+    min-height: auto !important;
+  }
+
   .drp-missing-banner {
     flex-direction: column;
     align-items: stretch;
@@ -1092,5 +1152,58 @@ html[data-theme='dark'] .review-duplicate-badge {
   }
   .drp-missing-banner__content {
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Hide desktop flanking arrows on narrow screens */
+  .review-wizard__nav-btn {
+    display: none !important;
+  }
+
+  .review-wizard__container {
+    padding: 0 !important; /* Take full content width on mobile */
+  }
+
+  /* Show bottom mobile nav bar */
+  .review-wizard__mobile-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .review-wizard__mobile-nav-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-h);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .review-wizard__mobile-nav-btn:hover:not(:disabled) {
+    background: var(--border);
+  }
+
+  .review-wizard__mobile-nav-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .review-wizard__mobile-nav-text {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
   }
 }

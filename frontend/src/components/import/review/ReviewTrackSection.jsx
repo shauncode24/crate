@@ -359,6 +359,29 @@ export default function ReviewTrackSection({
           </svg>
         </button>
       </div>
+
+      {/* Mobile Navigation Controls */}
+      <div className="review-wizard__mobile-nav">
+        <button
+          type="button"
+          className="review-wizard__mobile-nav-btn"
+          onClick={handlePrev}
+          disabled={activeReviewIndex === 0}
+        >
+          ← Prev
+        </button>
+        <span className="review-wizard__mobile-nav-text">
+          Track <strong>{activeReviewIndex + 1}</strong> of <strong>{items.length}</strong>
+        </span>
+        <button
+          type="button"
+          className="review-wizard__mobile-nav-btn"
+          onClick={handleNext}
+          disabled={activeReviewIndex === items.length - 1}
+        >
+          Next →
+        </button>
+      </div>
     </div>
   );
 }

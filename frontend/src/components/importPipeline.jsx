@@ -14,6 +14,9 @@
  *   isLoggedIn  — from App auth state
  */
 
+import TopNav from './layout/TopNav.jsx';
+import StepBreadcrumb from './import/StepBreadcrumb.jsx';
+import Step1Input from './import/Step1Input.jsx';
 import { useState, useCallback, useEffect } from 'react';
 import { extractSongs }          from '../extraction/extract.js';
 import { getValidAccessToken }   from '../auth/spotifyAuth.js';
@@ -531,15 +534,15 @@ export default function ImportPipeline({ isLoggedIn }) {
 
   return (
     <div className="ip">
-      <header className="ip-header">
+      {/* <header className="ip-header">
         <h1>Import playlist</h1>
         <p className="ip-subtitle">paste → extract → match → review → confirm</p>
-      </header>
+      </header> */}
 
-      <StepNav current={activeStep} done={doneSteps} />
+      {/* <StepNav current={activeStep} done={doneSteps} /> */}
 
       {/* ── Step 1: paste & extract ── */}
-      {activeStep === 'input' && (
+      {/* {activeStep === 'input' && (
         <section className="ip-input-section">
           <span className="ip-input-label">Paste your song list</span>
           <div className="ip-input-row">
@@ -574,7 +577,9 @@ export default function ImportPipeline({ isLoggedIn }) {
             <p className="ip-extract-error">{extractError}</p>
           )}
         </section>
-      )}
+      )} */}
+
+      
 
       {/* ── Extracted songs preview (shown while on resolve step) ── */}
       {activeStep === 'resolve' && songs.length > 0 && (
