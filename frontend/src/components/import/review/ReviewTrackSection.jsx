@@ -1,49 +1,57 @@
 import React, { useState, useEffect } from 'react';
 
-// Duration formatter helper
+// Compact option thumbnail helper
+function OptionThumb({ url, className = '' }) {
+  if (!url) {
+    return <div className={`review-thumb review-thumb--placeholder ${className}`}>No Art</div>;
+  }
+  return <img src={url} alt="Cover" className={`review-thumb ${className}`} />;
+}
+
+// Convert ms to m:ss
 function ms(durationMs) {
   if (!durationMs) return '';
-  const m = Math.floor(durationMs / 60000);
-  const s = String(Math.floor((durationMs % 60000) / 1000)).padStart(2, '0');
-  return `${m}:${s}`;
+  const totalSecs = Math.floor(durationMs / 1000);
+  const m = Math.floor(totalSecs / 60);
+  const s = totalSecs % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-// Artwork Thumbnail
-function OptionThumb({ url, className = '' }) {
-  if (url) return <img className={`review-thumb ${className}`} src={url} alt="Album artwork" />;
-  return <div className={`review-thumb review-thumb--placeholder ${className}`}>♪</div>;
-}
-
+/**
+ * ReviewTrackSection
+ * One-at-a-time wizard interface allowing the user to select matches
+ * or search manually. Flanked by absolute arrows.
+ */
 export default function ReviewTrackSection({
   items = [],
   activeReviewIndex = 0,
   setActiveReviewIndex,
-  reviewState,
+  reviewState = {},
   onSelectCandidate,
   onSelectSkip,
   onManualSearch,
-  exactTrackIds,
-  nearDuplicateTrackIds,
+  exactTrackIds = [],
+  nearDuplicateTrackIds = {},
 }) {
-  if (items.length === 0) {
+  const activeItem = items[activeReviewIndex];
+
+  // If there are no tracks needing review, render a success screen
+  if (!activeItem) {
     return (
       <div className="review-wizard-empty">
-        <div className="review-wizard-empty__icon">✨</div>
-        <h3 className="review-wizard-empty__title">All matches resolved!</h3>
+        <span className="review-wizard-empty__icon">🎉</span>
+        <h3 className="review-wizard-empty__title">All Caught Up!</h3>
         <p className="review-wizard-empty__subtitle">
-          No ambiguous tracks remaining. You are ready to finalize the import.
+          All ambiguous Spotify matches have been resolved. You can now confirm the import.
         </p>
       </div>
     );
   }
 
-  const entry = items[activeReviewIndex];
-  if (!entry) return null;
+  const { match, originalIndex } = activeItem;
+  const selection = reviewState[originalIndex];
 
-  const { match, originalIndex } = entry;
-  const selection = reviewState[originalIndex] ?? null;
-
-  // Options candidates list
+  // Candidates list setup
   const initialOptions = match.topCandidates?.length
     ? match.topCandidates
     : (match.allCandidates ?? []).slice(0, 3);
