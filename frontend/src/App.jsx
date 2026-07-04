@@ -13,6 +13,7 @@ import ResolverPlayground from './components/resolverPlayground.jsx';
 import ImportPipeline    from './components/importPipeline.jsx';
 import './App.css';
 import ImportPage from './pages/ImportPage.jsx';
+import { formatErrorMessage } from './lib/errors.js';
 
 const TABS = [
   { id: 'import',   label: 'Import'   },
@@ -48,7 +49,7 @@ export default function App() {
           setAuthStatus('logged-out');
         }
       } catch (err) {
-        setError(err.message);
+        setError(formatErrorMessage(err));
         setAuthStatus('error');
       }
     }
@@ -65,7 +66,7 @@ export default function App() {
       if (!res.ok) throw new Error(`Spotify returned ${res.status}`);
       setProfile(await res.json());
     } catch (err) {
-      setError(err.message);
+      setError(formatErrorMessage(err));
     }
   }
 

@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { getValidAccessToken } from '../../auth/spotifyAuth.js';
 import { resolveSongsStream, commitToPlaylist, buildImportReport, summarizeRun, resolveSongs } from '../../api/resolveApi.js';
+import { formatErrorMessage } from '../../lib/errors.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000';
 
@@ -151,7 +152,7 @@ export function useImportPipeline({ isLoggedIn }) {
       setResolveState('done');
       setDoneSteps(prev => [...prev.filter(s => s !== 'resolve'), 'resolve']);
     } catch (err) {
-      setResolveError(err.message);
+      setResolveError(formatErrorMessage(err));
       setResolveState('error');
     }
   }, [songs, isLoggedIn]);

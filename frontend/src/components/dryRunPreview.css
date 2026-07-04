@@ -284,7 +284,7 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
   box-shadow: var(--shadow-sm);
   padding: 40px 24px;
   text-align: center;
-  max-width: 680px; /* Match card width */
+  max-width: 800px; /* Match card width */
   width: 100%;
   margin: 0 auto;
   display: flex;

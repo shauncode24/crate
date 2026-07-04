@@ -658,8 +658,11 @@ export default function ImportPipeline({ isLoggedIn }) {
           )}
 
           {retryNotice && (
-            <p className="ip-retry-banner">
-              ⏳ Rate-limited on "{retryNotice.title}" — retrying in {retryNotice.waitSeconds}s
+            <p className="ip-retry-banner" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-hourglass-top" viewBox="0 0 16 16" style={{ flexShrink: 0, animation: 'spin 2s linear infinite' }}>
+                <path d="M2 14.5a.5.5 0 0 0 .5.5h11a.5.5 0 1 0 0-1h-1v-1a4.5 4.5 0 0 0-2.557-4.06c-.29-.139-.443-.377-.443-.59v-.7c0-.213.154-.451.443-.59A4.5 4.5 0 0 0 12.5 3V2h1a.5.5 0 0 0 0-1h-11a.5.5 0 0 0 0 1h1v1a4.5 4.5 0 0 0 2.557 4.06c.29.139.443.377.443.59v.7c0 .213-.154.451-.443.59A4.5 4.5 0 0 0 3.5 13v1h-1a.5.5 0 0 0-.5.5m2.5-.5v-1a3.5 3.5 0 0 1 1.989-3.158c.533-.256 1.011-.79 1.011-1.491v-.702s.18.101.5.101.5-.1.5-.1v.7c0 .701.478 1.236 1.011 1.492A3.5 3.5 0 0 1 11.5 13v1z"/>
+              </svg>
+              <span>Rate-limited on "{retryNotice.title}" — retrying in {retryNotice.waitSeconds}s</span>
             </p>
           )}
 
@@ -790,7 +793,11 @@ export default function ImportPipeline({ isLoggedIn }) {
               marginBottom: '16px',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-                <span style={{ fontSize: '20px' }}>✨</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--brand)' }}>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" className="bi bi-stars" viewBox="0 0 16 16">
+                    <path d="M7.657 6.247c.11-.33.576-.33.686 0l.645 1.937a2.89 2.89 0 0 0 1.829 1.828l1.936.645c.33.11.33.576 0 .686l-1.937.645a2.89 2.89 0 0 0-1.828 1.829l-.645 1.936a.361.361 0 0 1-.686 0l-.645-1.937a2.89 2.89 0 0 0-1.828-1.828l-1.937-.645a.361.361 0 0 1 0-.686l1.937-.645a2.89 2.89 0 0 0 1.828-1.828zM3.794 1.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387A1.73 1.73 0 0 0 4.593 5.69l-.387 1.162a.217.217 0 0 1-.412 0L3.407 5.69A1.73 1.73 0 0 0 2.31 4.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387A1.73 1.73 0 0 0 3.407 2.31zM10.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732L9.1 2.137a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z"/>
+                  </svg>
+                </span>
                 <div>
                   <div style={{ fontSize: '15px', fontWeight: '600', color: 'var(--text)' }}>Name your playlist</div>
                   <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'var(--mono)', marginTop: '2px' }}>AI-suggested based on your track list — edit freely</div>
@@ -925,7 +932,11 @@ export default function ImportPipeline({ isLoggedIn }) {
         <section className="ip-report-section" style={{ padding: '24px 0' }}>
           {commitState === 'running' ? (
             <div className="ip-commit-loading" style={{ textAlign: 'center', padding: '40px 20px', background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: '8px', maxWidth: '600px', margin: '0 auto' }}>
-              <div className="spinner" style={{ marginBottom: '16px', fontSize: '32px', animation: 'spin 2s linear infinite' }}>⏳</div>
+              <div className="spinner" style={{ marginBottom: '16px', display: 'flex', justifyContent: 'center', animation: 'spin 2s linear infinite', color: 'var(--brand)' }}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" className="bi bi-hourglass-top" viewBox="0 0 16 16">
+                  <path d="M2 14.5a.5.5 0 0 0 .5.5h11a.5.5 0 1 0 0-1h-1v-1a4.5 4.5 0 0 0-2.557-4.06c-.29-.139-.443-.377-.443-.59v-.7c0-.213.154-.451.443-.59A4.5 4.5 0 0 0 12.5 3V2h1a.5.5 0 0 0 0-1h-11a.5.5 0 0 0 0 1h1v1a4.5 4.5 0 0 0 2.557 4.06c.29.139.443.377.443.59v.7c0 .213-.154.451-.443.59A4.5 4.5 0 0 0 3.5 13v1h-1a.5.5 0 0 0-.5.5m2.5-.5v-1a3.5 3.5 0 0 1 1.989-3.158c.533-.256 1.011-.79 1.011-1.491v-.702s.18.101.5.101.5-.1.5-.1v.7c0 .701.478 1.236 1.011 1.492A3.5 3.5 0 0 1 11.5 13v1z"/>
+                </svg>
+              </div>
               <h2 style={{ margin: '0 0 8px 0', fontSize: '20px' }}>Adding songs to Spotify...</h2>
               <p style={{ color: 'var(--text-muted)', margin: '0' }}>Please don't close or refresh this page.</p>
             </div>
@@ -1012,7 +1023,20 @@ function ReportView({ report, runMetrics, playlistId, onRetry, onReset }) {
         textAlign: 'center'
       }}>
         <span style={{ fontSize: '48px', display: 'block', marginBottom: '12px' }}>
-          {hasFailures ? '⚠' : '✓'}
+          {hasFailures ? (
+            <span style={{ color: 'var(--warning)', display: 'inline-flex' }}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" className="bi bi-exclamation-triangle-fill" viewBox="0 0 16 16">
+                <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+              </svg>
+            </span>
+          ) : (
+            <span style={{ color: '#16a34a', display: 'inline-flex' }}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" className="bi bi-check-circle" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>
+              </svg>
+            </span>
+          )}
         </span>
         <h2 style={{ fontSize: '24px', margin: '0 0 8px 0', color: hasFailures ? 'var(--text)' : '#16a34a' }}>
           {hasFailures ? 'Import completed with warnings' : 'Import successful!'}

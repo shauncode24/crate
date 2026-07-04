@@ -12,7 +12,13 @@ import ReviewTrackSection from './import/review/ReviewTrackSection.jsx';
 function ConfirmedState({ readyCount, onBack }) {
   return (
     <div className="drp-confirmed">
-      <div className="drp-confirmed__icon">🎵</div>
+      <div className="drp-confirmed__icon" style={{ marginBottom: '16px' }}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" className="bi bi-music-note-beamed" viewBox="0 0 16 16" style={{ color: 'var(--brand)' }}>
+          <path d="M6 13c0 1.105-1.12 2-2.5 2S1 14.105 1 13s1.12-2 2.5-2 2.5.896 2.5 2m9-2c0 1.105-1.12 2-2.5 2s-2.5-.895-2.5-2 1.12-2 2.5-2 2.5.895 2.5 2"/>
+          <path fillRule="evenodd" d="M14 11V2h1v9zM6 3v10H5V3z"/>
+          <path d="M5 2.905a1 1 0 0 1 .9-.995l8-.8a1 1 0 0 1 1.1.995V3L5 4z"/>
+        </svg>
+      </div>
       <h2 className="drp-confirmed__title">
         {readyCount} track{readyCount !== 1 ? 's' : ''} queued for import
       </h2>
@@ -268,8 +274,11 @@ export default function DryRunPreview({
       {missingItems.length > 0 && !dismissMissingBanner && (
         <div className="drp-missing-banner">
           <div className="drp-missing-banner__content">
-            <span className="drp-missing-banner__text">
-              ⚠️ <strong>{missingItems.length}</strong> track{missingItems.length !== 1 ? 's' : ''} could not be matched on Spotify.
+            <span className="drp-missing-banner__text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-exclamation-triangle-fill" viewBox="0 0 16 16" style={{ color: 'var(--warning)', flexShrink: 0 }}>
+                <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+              </svg>
+              <span><strong>{missingItems.length}</strong> track{missingItems.length !== 1 ? 's' : ''} could not be matched on Spotify.</span>
             </span>
             <button
               type="button"

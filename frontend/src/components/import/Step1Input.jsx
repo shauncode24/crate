@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { extractSongs } from '../../extraction/extract.js';
+import { formatErrorMessage } from '../../lib/errors.js';
 import './Step1Input.css';
 
 /**
@@ -27,7 +28,7 @@ export default function Step1Input({ onExtracted }) {
       const result = await extractSongs(rawInput);
       onExtracted(rawInput, result);
     } catch (err) {
-      setError(err.message || 'Failed to extract songs');
+      setError(formatErrorMessage(err));
       setStatus('error');
       return;
     }

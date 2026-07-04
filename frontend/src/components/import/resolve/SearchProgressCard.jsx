@@ -62,7 +62,11 @@ export default function SearchProgressCard({
         <div className="resolve-actions">
           {!isLoggedIn ? (
             <div className="resolve-login-hint">
-              <span className="resolve-login-hint__icon">🔒</span>
+              <span className="resolve-login-hint__icon" style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--text-muted)' }}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-lock-fill" viewBox="0 0 16 16">
+                  <path fillRule="evenodd" d="M8 0a4 4 0 0 1 4 4v2.05a2.5 2.5 0 0 1 2 2.45v5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 13.5v-5a2.5 2.5 0 0 1 2-2.45V4a4 4 0 0 1 4-4m0 1a3 3 0 0 0-3 3v2h6V4a3 3 0 0 0-3-3"/>
+                </svg>
+              </span>
               <p>Log in with Spotify to enable search functionality.</p>
             </div>
           ) : (
