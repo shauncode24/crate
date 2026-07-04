@@ -1,5 +1,6 @@
 import './TopNav.css';
 import ThemeToggle from '../ui/ThemeToggle.jsx';
+import HelpGuide from '../help/HelpGuide.jsx';
 import logoImg from '../../assets/logo3.png';
 
 export default function TopNav({ displayName = 'User', onLogout }) {
@@ -20,6 +21,7 @@ export default function TopNav({ displayName = 'User', onLogout }) {
 
         <div className="topnav__right">
           <ThemeToggle inline={true} />
+          <HelpGuide inline={true} />
           
           <div className="topnav__user">
 

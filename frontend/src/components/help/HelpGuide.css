@@ -1,0 +1,335 @@
+/* ── Help Guide Button ── */
+.help-guide-btn {
+  position: fixed;
+  top: 20px;
+  right: 72px; /* Placed left of the floating ThemeToggle (right: 20px, width: 40px) */
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  z-index: 100;
+}
+
+.help-guide-btn:hover {
+  background: var(--border);
+  color: var(--text-h);
+  transform: scale(1.08);
+}
+
+.help-guide-btn:active {
+  transform: scale(0.95);
+}
+
+/* Inline variant for Header/Navbar placement */
+.help-guide-btn--inline {
+  position: static;
+  width: 36px;
+  height: 36px;
+  border-color: var(--border);
+  box-shadow: none;
+  background: transparent;
+}
+
+.help-guide-btn--inline:hover {
+  background: var(--border);
+  transform: scale(1.05);
+}
+
+/* ── Modal Overlay ── */
+.help-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  padding: 24px;
+  animation: help-fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ── Modal Card ── */
+.help-modal-card {
+  position: relative;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 640px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: help-slide-up 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Close Button */
+.help-modal-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.help-modal-close:hover {
+  background: var(--border);
+  color: var(--text-h);
+  transform: rotate(90deg);
+}
+
+/* Header */
+.help-modal-header {
+  padding: 32px 32px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.help-modal-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-h);
+  margin-bottom: 6px;
+}
+
+.help-modal-tagline {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* Body & Content */
+.help-modal-body {
+  padding: 24px 32px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Section styling */
+.help-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.help-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-h);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  border-left: 3px solid var(--brand);
+  padding-left: 10px;
+}
+
+.help-section-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.help-section-content p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.help-section-content strong {
+  color: var(--text-h);
+}
+
+/* Steps list */
+.help-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.help-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.01);
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+html[data-theme='dark'] .help-step {
+  background: rgba(255, 255, 255, 0.01);
+}
+
+.help-step:hover {
+  transform: translateX(4px);
+  border-color: var(--brand);
+  background: rgba(29, 185, 84, 0.03);
+}
+
+.help-step-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-text);
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.help-step-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 2px;
+  transition: color 0.2s ease;
+}
+
+.help-step:hover .help-step-icon {
+  color: var(--brand);
+}
+
+.help-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.help-step-text h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-h);
+  margin: 0;
+}
+
+.help-step-text p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text);
+  margin: 0;
+}
+
+.help-step-text strong {
+  color: var(--text-h);
+}
+
+/* Footer */
+.help-modal-footer {
+  padding: 16px 32px 24px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.help-modal-btn-close {
+  background: var(--brand);
+  color: var(--brand-text);
+  border: none;
+  border-radius: var(--radius-full);
+  height: 40px;
+  padding: 0 24px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.help-modal-btn-close:hover {
+  background: var(--brand-hover);
+  transform: scale(1.02);
+}
+
+.help-modal-btn-close:active {
+  transform: scale(0.98);
+}
+
+/* Keyframes */
+@keyframes help-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes help-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 600px) {
+  .help-modal-overlay {
+    padding: 12px;
+  }
+  
+  .help-modal-card {
+    max-height: 90vh;
+  }
+  
+  .help-modal-header {
+    padding: 24px 20px 12px;
+  }
+  
+  .help-modal-title {
+    font-size: 20px;
+  }
+  
+  .help-modal-body {
+    padding: 16px 20px;
+    gap: 24px;
+  }
+  
+  .help-modal-footer {
+    padding: 12px 20px 16px;
+  }
+  
+  .help-step {
+    padding: 12px;
+    gap: 12px;
+  }
+  
+  .help-guide-btn {
+    top: 16px;
+    right: 64px;
+    width: 36px;
+    height: 36px;
+  }
+}

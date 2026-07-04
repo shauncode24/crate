@@ -1,6 +1,7 @@
 import CrateLogo from './CrateLogo';
 import Button from '../ui/Button';
 import ThemeToggle from '../ui/ThemeToggle';
+import HelpGuide from '../help/HelpGuide';
 import './WelcomeScreen.css';
 
 /**
@@ -16,6 +17,7 @@ export default function WelcomeScreen({ authStatus, error, onLogin }) {
     return (
       <div className="welcome welcome--checking">
         <ThemeToggle />
+        <HelpGuide />
         <div className="welcome__checking-mark spin">
           <CrateLogo size={64} />
         </div>
@@ -26,6 +28,7 @@ export default function WelcomeScreen({ authStatus, error, onLogin }) {
   return (
     <div className="welcome">
       <ThemeToggle />
+      <HelpGuide />
 
       <div className="welcome__card">
         <CrateLogo size={96} />
