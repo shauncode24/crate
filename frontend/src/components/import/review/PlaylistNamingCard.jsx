@@ -19,8 +19,14 @@ export default function PlaylistNamingCard({
     <section className="step3-naming">
       <div className="step3-naming__card">
         {/* Header */}
-        <h2 className="step3-naming__title">Name your playlist</h2>
-        <p className="step3-naming__subtitle">We've suggested a name based on your tracks.</p>
+        <h2 className="step3-naming__title">
+          {isExistingPlaylist ? 'Confirm Import' : 'Name your playlist'}
+        </h2>
+        <p className="step3-naming__subtitle">
+          {isExistingPlaylist
+            ? 'Review details before appending tracks to your existing playlist.'
+            : "We've suggested a name based on your tracks."}
+        </p>
 
         {/* Form Fields */}
         <div className="step3-naming__fields">
@@ -32,11 +38,12 @@ export default function PlaylistNamingCard({
               id="playlist-name-input"
               type="text"
               className="step3-naming__input step3-naming__input--name"
-              value={suggestedName}
+              value={isExistingPlaylist ? '' : suggestedName}
               onChange={e => onNameChange(e.target.value)}
-              placeholder="E.g., Late Night Focus"
+              placeholder={isExistingPlaylist ? 'Not applicable for existing playlists' : 'E.g., Late Night Focus'}
               maxLength={100}
-              autoFocus
+              disabled={isExistingPlaylist}
+              autoFocus={!isExistingPlaylist}
             />
           </div>
           
@@ -47,15 +54,16 @@ export default function PlaylistNamingCard({
             <textarea
               id="playlist-desc-input"
               className="step3-naming__input step3-naming__input--desc"
-              value={suggestedDesc}
+              value={isExistingPlaylist ? '' : suggestedDesc}
               onChange={e => onDescChange(e.target.value)}
-              placeholder="E.g., A curated mix of ambient and electronic tracks."
+              placeholder={isExistingPlaylist ? 'Not applicable for existing playlists' : 'E.g., A curated mix of ambient and electronic tracks.'}
               maxLength={200}
               rows={3}
+              disabled={isExistingPlaylist}
             />
           </div>
 
-          {/* Conditional Note */}
+          {/* Conditional Hint */}
           <p className="step3-naming__hint">
             {isExistingPlaylist
               ? "You're adding to an existing playlist — name & description won't be applied."

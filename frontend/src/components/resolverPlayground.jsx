@@ -56,8 +56,8 @@ function BucketBadge({ status }) {
 
 const COMPONENTS = [
   { key: 'title',      label: 'title',      weight: 0.60, color: 'var(--score-title)'  },
-  { key: 'artist',     label: 'artist',     weight: 0.30, color: 'var(--score-artist)' },
-  { key: 'popularity', label: 'popularity', weight: 0.10, color: 'var(--score-pop)'    },
+  { key: 'artist',     label: 'artist',     weight: 0.20, color: 'var(--score-artist)' },
+  { key: 'popularity', label: 'popularity', weight: 0.20, color: 'var(--score-pop)'    },
 ];
 
 function ScoreBreakdown({ score, showScorerTag }) {
