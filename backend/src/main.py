@@ -1,8 +1,10 @@
 from dotenv import load_dotenv
-load_dotenv()
+import os
+
+_root_env = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".env.development")
+load_dotenv(dotenv_path=_root_env)
 
 import logging
-import os
 
 # Configure root logging to write to backend/dev.log in parent directory
 log_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dev.log")
@@ -23,9 +25,11 @@ from .resolution.resolve_router    import router as resolve_router
 
 app = FastAPI(title="crate-backend")
 
+allowed_origins = os.environ.get("ALLOWED_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+    allow_origins=allowed_origins,
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
 )
