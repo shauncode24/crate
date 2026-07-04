@@ -98,7 +98,7 @@ function InlineAlternatesPicker({
           </button>
         )}
         <button type="button" className="review-text-btn review-text-btn--danger" onClick={onSkip}>
-          Skip — none of these are correct
+          Skip
         </button>
       </div>
     </div>

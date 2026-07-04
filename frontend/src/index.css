@@ -38,6 +38,9 @@
   --sans: 'Poppins', system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
+  --scrollbar-thumb: rgba(0, 0, 0, 0.15);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.3);
+
   font: 16px/150% var(--sans);
   color-scheme: light dark;
   color: var(--text);
@@ -66,6 +69,9 @@
     --code-bg: #1f1f1f;
     --shadow: rgba(0, 0, 0, 0.5) 0 10px 20px -5px, rgba(0, 0, 0, 0.3) 0 4px 6px -2px;
     --shadow-sm: rgba(0, 0, 0, 0.4) 0 2px 6px -1px;
+
+    --scrollbar-thumb: rgba(255, 255, 255, 0.15);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
   }
 }
 
@@ -86,6 +92,9 @@ html[data-theme='dark'] {
   --code-bg: #1f1f1f;
   --shadow: rgba(0, 0, 0, 0.5) 0 10px 20px -5px, rgba(0, 0, 0, 0.3) 0 4px 6px -2px;
   --shadow-sm: rgba(0, 0, 0, 0.4) 0 2px 6px -1px;
+
+  --scrollbar-thumb: rgba(255, 255, 255, 0.15);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
 }
 
 html[data-theme='light'] {
@@ -98,6 +107,9 @@ html[data-theme='light'] {
   --code-bg: #f4f3ec;
   --shadow: rgba(0, 0, 0, 0.08) 0 10px 20px -5px, rgba(0, 0, 0, 0.04) 0 4px 6px -2px;
   --shadow-sm: rgba(0, 0, 0, 0.06) 0 2px 6px -1px;
+
+  --scrollbar-thumb: rgba(0, 0, 0, 0.15);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.3);
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -106,6 +118,30 @@ html[data-theme='light'] {
 
 * {
   box-sizing: border-box;
+  /* Firefox scrollbar support */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* Sleek minimalistic scrollbar styling for Webkit browsers */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: var(--radius-full);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
 }
 
 html,

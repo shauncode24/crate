@@ -1236,3 +1236,166 @@ html[data-theme='dark'] .review-duplicate-badge {
     color: var(--text-muted);
   }
 }
+
+/* --------------------------------------------------------------------------
+   8. Inline Alternates Picker (under AutoMatchedSection and ReadyTrackSection)
+   -------------------------------------------------------------------------- */
+.review-alternates-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 0;
+}
+
+.review-alternates-picker__label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.review-alternates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.review-option-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+  font-family: var(--sans);
+}
+
+.review-option-card:hover {
+  background: var(--bg-elevated);
+  border-color: var(--text-muted);
+}
+
+.review-option-card--selected {
+  border-color: var(--brand);
+  background: rgba(29, 185, 84, 0.04);
+}
+
+html[data-theme='dark'] .review-option-card--selected {
+  background: rgba(29, 185, 84, 0.08);
+}
+
+.review-option-card__radio-wrapper {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.review-option-card__radio-custom {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elevated);
+  transition: border-color 0.15s ease;
+}
+
+.review-option-card--selected .review-option-card__radio-custom {
+  border-color: var(--brand);
+}
+
+.review-option-card__radio-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.review-option-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.review-option-card__title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-h);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.review-option-card__artist {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.review-option-card__album {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.review-option-card__score {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand);
+  background: rgba(29, 185, 84, 0.1);
+  padding: 2.5px 6px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.review-alternates-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.review-text-btn {
+  background: none;
+  border: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.review-text-btn:hover {
+  color: var(--text-h);
+  background: var(--border);
+}
+
+.review-text-btn--danger:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+}

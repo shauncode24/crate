@@ -59,54 +59,6 @@
   color: var(--text-h);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
-  
-  /* Firefox scrollbar support */
-  scrollbar-width: thin;
-  scrollbar-color: #b0b0b0 transparent;
-}
-
-/* Custom Webkit scrollbar for a sleek minimalistic look */
-.step1__textarea::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-.step1__textarea::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.step1__textarea::-webkit-scrollbar-thumb {
-  background: #b0b0b0;
-  border-radius: var(--radius-full);
-}
-
-.step1__textarea::-webkit-scrollbar-thumb:hover {
-  background: #606060; /* Darker gray on hover */
-}
-
-/* Dark mode scrollbar theme overrides */
-@media (prefers-color-scheme: dark) {
-  .step1__textarea {
-    scrollbar-color: #505050 transparent;
-  }
-  .step1__textarea::-webkit-scrollbar-thumb {
-    background: #505050;
-  }
-  .step1__textarea::-webkit-scrollbar-thumb:hover {
-    background: #808080;
-  }
-}
-
-html[data-theme='dark'] .step1__textarea {
-  scrollbar-color: #505050 transparent;
-}
-
-html[data-theme='dark'] .step1__textarea::-webkit-scrollbar-thumb {
-  background: #505050;
-}
-
-html[data-theme='dark'] .step1__textarea::-webkit-scrollbar-thumb:hover {
-  background: #808080;
 }
 
 .step1__textarea::placeholder {

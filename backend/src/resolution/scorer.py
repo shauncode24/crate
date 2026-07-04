@@ -3,7 +3,7 @@ scorer.py — Phase 5: Explainable Scoring Engine
 
 Weighted average on a 0–1 scale:
 
-  score = (0.40 × title) + (0.25 × artist) + (0.35 × popularity)
+  score = (0.60 × title) + (0.30 × artist) + (0.10 × popularity)
   final = score × modifier_factor
 
   modifier_factor = 0.60  if candidate is live/remix and user didn't ask for it
@@ -12,13 +12,9 @@ Weighted average on a 0–1 scale:
   max final = 1.0  (perfect title + perfect artist + popularity 100 + no penalty)
 
 Weights
-  title      0.40  — primary signal: are these the same song?
-  artist     0.25  — strong when present; neutral (0.0) when artist is null
-  popularity 0.35  — large enough to surface canonical versions over obscure ones
-
-Modifier factor (multiplicative, so score stays in [0, 1])
-  0.60  unrequested live/remix version
-  1.00  clean match or user explicitly asked for live/remix
+  title      0.60  — primary signal: are these the same song?
+  artist     0.20  — strong when present; neutral (0.0) when artist is null
+  popularity 0.20  — large enough to surface canonical versions over obscure ones
 """
 
 from __future__ import annotations
@@ -63,9 +59,9 @@ def normalise(s: str) -> str:
 
 # ── Weights & factors ─────────────────────────────────────────────────────────
 
-W_TITLE      = 0.40
-W_ARTIST     = 0.25
-W_POPULARITY = 0.35
+W_TITLE      = 0.60
+W_ARTIST     = 0.20
+W_POPULARITY = 0.20
 MODIFIER_FACTOR = 0.60   # applied when live/remix not requested
 
 
