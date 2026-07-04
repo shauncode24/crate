@@ -185,7 +185,7 @@ export default function ReviewTrackSection({
         <div className={`song-review-block review-wizard-card ${isResolved ? 'song-review-block--resolved' : ''} ${isSkipSelected ? 'song-review-block--skipped' : ''}`}>
           <div className="song-review-block__header">
             <span className="song-review-block__title">
-              {originalIndex + 1}. {match.parsedSong.title}
+              {activeReviewIndex + 1}. {match.parsedSong.title}
               {match.parsedSong.artist && <span className="song-review-block__artist-header"> by {match.parsedSong.artist}</span>}
             </span>
             <div className="song-review-block__badges">
@@ -261,7 +261,7 @@ export default function ReviewTrackSection({
               )}
 
               {/* Alternatives Chips Section */}
-              {options.length > 1 && (
+              {options.length > 1 && !isSkipSelected && (
                 <div className="review-swatches-section">
                   <span className="review-swatches-label">Alternatives:</span>
                   <div className="review-swatches-list">

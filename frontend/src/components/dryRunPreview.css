@@ -13,27 +13,44 @@
 /* --------------------------------------------------------------------------
    1. Summary Sticky Bar
    -------------------------------------------------------------------------- */
-.drp-sticky-summary {
+.drp-sticky-group {
   position: sticky;
   top: 54px; /* Sticks right below topnav */
   z-index: 40;
+  max-width: 800px; /* Matched to song card width */
+  margin: 0 auto 24px auto; /* Centered with bottom margin */
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px; /* Small gap between controls and counts */
+  box-sizing: border-box;
+}
+
+.drp-sticky-summary {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
   padding: 14px 18px 16px 18px;
   transition: all 0.25s ease;
-  max-width: 800px; /* Matched to song card width */
-  margin: 0 auto 24px auto; /* Centered with bottom margin */
   width: 100%;
   box-sizing: border-box;
   overflow: hidden; /* Prevent progress bar overflow */
   display: flex;
   flex-direction: column;
   gap: 12px;
+  position: relative; /* Context parent for absolute progress bar */
 }
 
-.drp-sticky-summary__counts-row {
+.drp-sticky-counts-bar {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 10px 18px;
+  transition: all 0.25s ease;
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -94,6 +111,11 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 50%; /* Prevents long playlist names from squeezing side buttons */
+  text-align: center;
 }
 
 .drp-sticky-btn {
@@ -357,6 +379,8 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-height: 330px; /* Minimum body height to ensure active and skipped states have identical vertical footprints */
+  box-sizing: border-box;
 }
 
 /* Primary Card Styling (Active Candidate) */
@@ -1110,12 +1134,17 @@ html[data-theme='dark'] .review-duplicate-badge {
   }
 
   /* Sticky Summary responsive column layout */
+  .drp-sticky-group {
+    margin-bottom: 16px;
+  }
+
   .drp-sticky-summary {
     padding: 12px 14px 14px 14px;
     gap: 10px;
   }
 
-  .drp-sticky-summary__counts-row {
+  .drp-sticky-counts-bar {
+    padding: 8px 12px;
     gap: 10px;
     justify-content: center;
   }

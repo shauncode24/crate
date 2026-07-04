@@ -92,6 +92,12 @@ export default function ImportPage({ isLoggedIn, profile, onLogout }) {
             pendingMatches={pendingMatches}
             resolveResults={resolveResults}
             selectedPlaylistId={resolvedPlaylistId}
+            playlistName={
+              playlists.find((p) => p.id === resolvedPlaylistId)?.name ||
+              (selectedPlaylistId === 'custom'
+                ? 'Custom Playlist'
+                : (suggestedName?.trim() || 'Untitled Playlist'))
+            }
             suggestedName={suggestedName}
             suggestedDesc={suggestedDesc}
             exactTrackIds={exactTrackIds}

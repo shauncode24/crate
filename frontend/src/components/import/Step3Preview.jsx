@@ -9,6 +9,7 @@ export default function Step3Preview({
   pendingMatches,
   resolveResults,
   selectedPlaylistId,
+  playlistName,
   suggestedName,
   suggestedDesc,
   exactTrackIds,
@@ -50,6 +51,7 @@ export default function Step3Preview({
       exactTrackIds={exactTrackIds}
       nearDuplicateTrackIds={nearDuplicateTrackIds}
       hasPlaylist={hasPlaylist}
+      playlistName={playlistName}
     />
   );
 }

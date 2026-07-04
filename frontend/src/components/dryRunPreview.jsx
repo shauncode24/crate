@@ -40,6 +40,7 @@ export default function DryRunPreview({
   exactTrackIds = [],
   nearDuplicateTrackIds = {},
   hasPlaylist = true,
+  playlistName = 'Untitled Playlist',
 }) {
   const [dismissMissingBanner, setDismissMissingBanner] = useState(false);
   const [activeReviewIndex, setActiveReviewIndex] = useState(0);
@@ -176,6 +177,10 @@ export default function DryRunPreview({
     ({ originalIndex }) => !reviewState[originalIndex]?.resolved
   ).length;
 
+  const skippedCount = useMemo(() => {
+    return reviewItems.filter(({ originalIndex }) => reviewState[originalIndex]?.skipped).length;
+  }, [reviewItems, reviewState]);
+
   // Compile final tracks with selections applied
   const resolvedForCommit = useMemo(() => {
     return (resolvedMatches ?? []).map((match, i) => {
@@ -226,9 +231,12 @@ export default function DryRunPreview({
         readyCount={finalReadyCount}
         reviewPendingCount={reviewPendingCount}
         missingCount={missingItems.length}
+        skippedCount={skippedCount}
+        totalReviews={reviewItems.length}
         onConfirm={handleConfirm}
         onSelectAllHighest={handleSelectAllHighest}
         hasPlaylist={hasPlaylist}
+        playlistName={playlistName}
       />
 
       {/* Ambiguous candidates picking wizard */}

@@ -892,18 +892,31 @@ export default function ImportPipeline({ isLoggedIn }) {
             </div>
           </section>
         ) : (
-          <DryRunPreview
-            resolvedMatches={resolveResults}
-            onConfirm={(matches) => setPendingMatches(matches)}
-            onManualSearch={handleManualSearch}
-            onBack={() => {
-              setActiveStep('resolve');
-              setDoneSteps((prev) => prev.filter((s) => s !== 'preview'));
-            }}
-            exactTrackIds={exactTrackIds}
-            nearDuplicateTrackIds={nearDuplicateTrackIds}
-            hasPlaylist={Boolean(selectedPlaylistId === 'custom' ? customPlaylistId : selectedPlaylistId)}
-          />
+          (() => {
+            const activeSelectedPlaylistId = selectedPlaylistId === 'custom' ? customPlaylistId : selectedPlaylistId;
+            const activeSelectedPlaylist = playlists.find((p) => p.id === activeSelectedPlaylistId);
+            const currentPlaylistName = activeSelectedPlaylist 
+              ? activeSelectedPlaylist.name 
+              : (selectedPlaylistId === 'custom' 
+                  ? 'Custom Playlist' 
+                  : (suggestedName?.trim() || 'Untitled Playlist'));
+
+            return (
+              <DryRunPreview
+                resolvedMatches={resolveResults}
+                onConfirm={(matches) => setPendingMatches(matches)}
+                onManualSearch={handleManualSearch}
+                onBack={() => {
+                  setActiveStep('resolve');
+                  setDoneSteps((prev) => prev.filter((s) => s !== 'preview'));
+                }}
+                exactTrackIds={exactTrackIds}
+                nearDuplicateTrackIds={nearDuplicateTrackIds}
+                hasPlaylist={Boolean(activeSelectedPlaylistId)}
+                playlistName={currentPlaylistName}
+              />
+            );
+          })()
         )
       )}
 
