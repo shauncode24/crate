@@ -127,6 +127,7 @@ function AutoTrackItem({
   originalIndex,
   reviewState,
   onReviewChange,
+  onReviewSkip,
   exactTrackIds,
   nearDuplicateTrackIds,
   onShowInfo,
@@ -204,16 +205,27 @@ function AutoTrackItem({
               {expanded ? 'Hide alternates' : 'Change match'}
             </button>
           )}
-          {isOverridden && (
+          {isOverridden ? (
             <button
               type="button"
               className="auto-track-item__action-btn auto-track-item__action-btn--reset"
               onClick={() => {
-                onReviewChange(originalIndex, undefined);
+                onReviewChange(originalIndex, null);
                 setExpanded(false);
               }}
             >
               Reset
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="auto-track-item__action-btn auto-track-item__action-btn--reset"
+              onClick={() => {
+                onReviewSkip(originalIndex);
+                setExpanded(false);
+              }}
+            >
+              Skip
             </button>
           )}
         </div>
@@ -226,21 +238,13 @@ function AutoTrackItem({
             selectedId={isSkipped ? null : (state?.chosen?.id ?? match.chosen.id)}
             onSelect={(candidate) => {
               if (candidate?.id === match.chosen.id) {
-                onReviewChange(originalIndex, undefined); // reset to default
+                onReviewChange(originalIndex, null); // reset to default
               } else {
-                onReviewChange(originalIndex, {
-                  resolved: true,
-                  chosen: candidate,
-                  skipped: false,
-                });
+                onReviewChange(originalIndex, candidate); // pass candidate directly
               }
             }}
             onSkip={() => {
-              onReviewChange(originalIndex, {
-                resolved: true,
-                chosen: null,
-                skipped: true,
-              });
+              onReviewSkip(originalIndex);
             }}
             exactTrackIds={exactTrackIds}
             nearDuplicateTrackIds={nearDuplicateTrackIds}
@@ -255,6 +259,7 @@ export default function AutoMatchedSection({
   items = [],
   reviewState,
   onReviewChange,
+  onReviewSkip,
   exactTrackIds,
   nearDuplicateTrackIds,
 }) {
@@ -294,6 +299,7 @@ export default function AutoMatchedSection({
                 originalIndex={originalIndex}
                 reviewState={reviewState}
                 onReviewChange={onReviewChange}
+                onReviewSkip={onReviewSkip}
                 exactTrackIds={exactTrackIds}
                 nearDuplicateTrackIds={nearDuplicateTrackIds}
                 onShowInfo={(m, t) => setActiveInfo({ match: m, track: t })}

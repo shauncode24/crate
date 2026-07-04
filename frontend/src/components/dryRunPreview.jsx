@@ -179,10 +179,6 @@ export default function DryRunPreview({
     ({ originalIndex }) => !reviewState[originalIndex]?.resolved
   ).length;
 
-  const skippedCount = useMemo(() => {
-    return reviewItems.filter(({ originalIndex }) => reviewState[originalIndex]?.skipped).length;
-  }, [reviewItems, reviewState]);
-
   // Compile final tracks with selections applied
   const resolvedForCommit = useMemo(() => {
     return (resolvedMatches ?? []).map((match, i) => {
@@ -214,6 +210,10 @@ export default function DryRunPreview({
       return match;
     });
   }, [resolvedMatches, reviewState]);
+
+  const skippedCount = useMemo(() => {
+    return resolvedForCommit.filter((m) => m && m.status === 'skipped').length;
+  }, [resolvedForCommit]);
 
   function handleConfirm() {
     onConfirm?.(resolvedForCommit);
@@ -259,6 +259,7 @@ export default function DryRunPreview({
         items={readyItems}
         reviewState={reviewState}
         onReviewChange={handleSelectCandidate}
+        onReviewSkip={handleSelectSkip}
         exactTrackIds={exactTrackIds}
         nearDuplicateTrackIds={nearDuplicateTrackIds}
       />
