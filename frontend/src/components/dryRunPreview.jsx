@@ -43,6 +43,8 @@ export default function DryRunPreview({
   playlistName = 'Untitled Playlist',
 }) {
   const [dismissMissingBanner, setDismissMissingBanner] = useState(false);
+  const [showMissingModal, setShowMissingModal] = useState(false);
+  const [copiedMessage, setCopiedMessage] = useState('');
   const [activeReviewIndex, setActiveReviewIndex] = useState(0);
 
   // Review state: { [originalIndex]: { resolved, chosen, skipped } }
@@ -271,15 +273,9 @@ export default function DryRunPreview({
             <button
               type="button"
               className="drp-missing-banner__copy-btn"
-              onClick={() => {
-                const text = missingItems.map(({ match }) => {
-                  return `${match.parsedSong.title}${match.parsedSong.artist ? ` - ${match.parsedSong.artist}` : ''}`;
-                }).join('\n');
-                navigator.clipboard.writeText(text);
-                alert('Copied missing tracks list to clipboard!');
-              }}
+              onClick={() => setShowMissingModal(true)}
             >
-              Copy list
+              View list
             </button>
           </div>
           <button
@@ -289,6 +285,66 @@ export default function DryRunPreview({
           >
             Dismiss
           </button>
+        </div>
+      )}
+
+      {/* Custom Modal for Missing Tracks */}
+      {showMissingModal && (
+        <div className="drp-modal-overlay" onClick={() => setShowMissingModal(false)}>
+          <div className="drp-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="drp-modal-header">
+              <h3 className="drp-modal-title">Missing Tracks</h3>
+              <button
+                type="button"
+                className="drp-modal-close-btn"
+                onClick={() => setShowMissingModal(false)}
+              >
+                &times;
+              </button>
+            </div>
+            <div className="drp-modal-body">
+              <p className="drp-modal-text">
+                The following {missingItems.length} track{missingItems.length !== 1 ? 's' : ''} could not be matched on Spotify:
+              </p>
+              <div className="drp-modal-list">
+                {missingItems.map(({ match }, idx) => (
+                  <div key={idx} className="drp-modal-list-item">
+                    <span className="drp-modal-item-num">{idx + 1}.</span>
+                    <div className="drp-modal-item-info">
+                      <span className="drp-modal-item-title">{match.parsedSong.title}</span>
+                      {match.parsedSong.artist && (
+                        <span className="drp-modal-item-artist">by {match.parsedSong.artist}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="drp-modal-footer">
+              {copiedMessage && <span className="drp-modal-copied-toast">{copiedMessage}</span>}
+              <button
+                type="button"
+                className="drp-modal-btn drp-modal-btn--secondary"
+                onClick={() => {
+                  const text = missingItems.map(({ match }) => {
+                    return `${match.parsedSong.title}${match.parsedSong.artist ? ` - ${match.parsedSong.artist}` : ''}`;
+                  }).join('\n');
+                  navigator.clipboard.writeText(text);
+                  setCopiedMessage('Copied to clipboard!');
+                  setTimeout(() => setCopiedMessage(''), 2000);
+                }}
+              >
+                Copy list
+              </button>
+              <button
+                type="button"
+                className="drp-modal-btn drp-modal-btn--primary"
+                onClick={() => setShowMissingModal(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

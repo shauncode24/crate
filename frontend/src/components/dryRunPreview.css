@@ -1399,3 +1399,188 @@ html[data-theme='dark'] .review-option-card--selected {
   color: var(--danger);
   background: var(--danger-bg);
 }
+
+/* --------------------------------------------------------------------------
+   9. Custom Modal Popup for Missing Tracks
+   -------------------------------------------------------------------------- */
+.drp-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: drpFadeIn 0.2s ease-out;
+}
+
+html[data-theme='light'] .drp-modal-overlay {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.drp-modal-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: calc(100% - 32px);
+  max-width: 480px;
+  box-shadow: var(--shadow);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: drpSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.drp-modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.drp-modal-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-h);
+}
+
+.drp-modal-close-btn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  line-height: 0.8;
+  transition: color 0.15s ease;
+}
+
+.drp-modal-close-btn:hover {
+  color: var(--text-h);
+}
+
+.drp-modal-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.drp-modal-text {
+  font-size: 13.5px;
+  color: var(--text);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.drp-modal-list {
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.drp-modal-list-item {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-h);
+}
+
+.drp-modal-item-num {
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 18px;
+}
+
+.drp-modal-item-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.drp-modal-item-title {
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.drp-modal-item-artist {
+  color: var(--text-muted);
+}
+
+.drp-modal-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-elevated);
+}
+
+.drp-modal-copied-toast {
+  color: var(--brand);
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-right: auto;
+  animation: drpFadeIn 0.15s ease-out;
+}
+
+.drp-modal-btn {
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  padding: 8px 18px;
+  transition: all 0.2s ease;
+  border: none;
+  font-family: var(--sans);
+}
+
+.drp-modal-btn--primary {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.drp-modal-btn--primary:hover {
+  background: var(--brand-hover);
+}
+
+.drp-modal-btn--secondary {
+  background: transparent;
+  color: var(--text-h);
+  border: 1px solid var(--border);
+}
+
+.drp-modal-btn--secondary:hover {
+  background: var(--border);
+}
+
+@keyframes drpFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes drpSlideIn {
+  from {
+    transform: translateY(15px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
