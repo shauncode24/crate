@@ -41,7 +41,12 @@ export default function App() {
             return;
           }
         }
-        setAuthStatus(isLoggedIn() ? 'logged-in' : 'logged-out');
+        if (isLoggedIn()) {
+          setAuthStatus('logged-in');
+          handleFetchProfile();
+        } else {
+          setAuthStatus('logged-out');
+        }
       } catch (err) {
         setError(err.message);
         setAuthStatus('error');

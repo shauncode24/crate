@@ -8,7 +8,7 @@ function getInitialTheme() {
     const stored = localStorage.getItem('crate-theme');
     if (stored === 'dark' || stored === 'light') return stored;
   } catch (_) {}
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'light';
 }
 
 function applyTheme(theme) {
