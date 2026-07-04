@@ -554,4 +554,55 @@ html[data-theme='dark'] .panel-track-row__badge--lo {
     gap: 12px;
     align-items: stretch;
   }
+
+  /* Compact and wrapping styles for track rows on mobile report page */
+  .panel-track-row {
+    padding: 8px 10px;
+    gap: 10px;
+  }
+  
+  .panel-track-thumb {
+    width: 32px;
+    height: 32px;
+  }
+
+  .panel-track-row__header {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .panel-track-row__title {
+    font-size: 13px;
+    white-space: normal;
+    word-break: break-word;
+    overflow: visible;
+    text-overflow: clip;
+    flex: 1;
+    line-height: 1.3;
+  }
+
+  .panel-track-row__badge {
+    font-size: 9px;
+    padding: 2px 4px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .panel-track-row__artists {
+    font-size: 11.5px;
+    white-space: normal;
+    word-break: break-word;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+  }
+
+  .panel-track-row__album {
+    font-size: 11px;
+    white-space: normal;
+    word-break: break-word;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+  }
 }
