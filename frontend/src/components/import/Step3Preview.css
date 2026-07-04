@@ -164,14 +164,44 @@ html[data-theme='dark'] .step3-naming__input:focus {
   .step3-naming__card {
     padding: 24px 20px;
     border-radius: var(--radius-md);
+    gap: 16px;
   }
   
+  .step3-naming__title {
+    font-size: 20px;
+  }
+
+  .step3-naming__subtitle {
+    font-size: 12px;
+    margin: -8px 0 4px 0;
+  }
+
+  .step3-naming__label {
+    font-size: 12px;
+  }
+
+  .step3-naming__input {
+    font-size: 13.5px !important;
+    padding: 10px 12px;
+  }
+
+  .step3-naming__input--name {
+    font-size: 14.5px;
+  }
+
+  .step3-naming__hint {
+    font-size: 11px;
+  }
+
   .step3-naming__actions {
     flex-direction: column-reverse;
     gap: 10px;
+    margin-top: 4px;
   }
   
   .step3-naming__back, .step3-naming__finalize {
     width: 100%;
+    font-size: 13px;
+    padding: 10px 18px;
   }
 }

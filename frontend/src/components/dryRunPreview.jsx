@@ -201,7 +201,7 @@ export default function DryRunPreview({
             return {
               ...match,
               status: 'skipped',
-              chosen: null,
+              chosen: match.chosen,
               resolutionMethod: match.status === 'review' ? 'batch-review-skip' : undefined,
             };
           }
