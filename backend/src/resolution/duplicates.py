@@ -8,7 +8,7 @@ from rapidfuzz import fuzz, process as rf_process
 
 logger = logging.getLogger(__name__)
 
-_GEMINI_URL_TEMPLATE = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+_GEMINI_URL_TEMPLATE = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key={api_key}"
 
 # rapidfuzz.fuzz.ratio() returns 0-100 (roughly equivalent scale to
 # difflib's 0-1 ratio × 100). 85 mirrors the old > 0.85 threshold.

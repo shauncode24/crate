@@ -8,7 +8,7 @@ import httpx
 
 _PROMPT_PATH = os.path.join(os.path.dirname(__file__), "prompts", "music_extraction.txt")
 _GEMINI_URL_TEMPLATE = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-_MODEL = "gemini-2.5-flash"
+_MODEL = "gemini-3.5-flash"
 
 
 def _load_system_prompt() -> str:
