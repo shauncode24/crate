@@ -16,7 +16,9 @@ Two independent, composable pieces:
       result instead of raising.
 
   search_with_backoff(resolver, title, artist, token, max_retries=3, on_retry=None)
-      Wraps SpotifyResolver.search(). On SpotifyRateLimitError: waits
+      Wraps SpotifyResolver.search(). Spotify limits the whole app, so once
+      one search is throttled, the others hold off too instead of each
+      collecting its own 429. On SpotifyRateLimitError: waits
       retry_after seconds (scaled up per attempt) plus 0-500ms of random
       jitter — the jitter matters because if 5 concurrent requests get
       throttled together, you don't want all 5 retries landing in the same
@@ -29,6 +31,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+import time
 from typing import Awaitable, Callable, TypeVar
 
 from .spotify_resolver import SpotifyRateLimitError
@@ -36,6 +39,15 @@ from .spotify_resolver import SpotifyRateLimitError
 logger = logging.getLogger(__name__)
 
 MAX_WAIT_SECONDS = 30.0   # longer than this and the request would look hung
+
+_resume_at = 0.0   # monotonic time before which no new search should start
+
+
+async def _wait_for_cooldown() -> None:
+    remaining = _resume_at - time.monotonic()
+    if remaining > 0:
+        await asyncio.sleep(min(remaining, MAX_WAIT_SECONDS) + random.uniform(0, 0.25))
+
 
 T = TypeVar("T")
 R = TypeVar("R")
@@ -96,8 +108,10 @@ async def search_with_backoff(
     caller (e.g. an SSE/streaming endpoint) can surface "retrying in Ns"
     instead of the request just appearing to hang.
     """
+    global _resume_at
     attempt = 0
     while True:
+        await _wait_for_cooldown()
         try:
             return await resolver.search(title, artist, token)
         except SpotifyRateLimitError as exc:
@@ -117,6 +131,7 @@ async def search_with_backoff(
                 '[Backoff] "%s" — 429 (attempt %d/%d), retrying in %.2fs',
                 title, attempt, max_retries, wait_s,
             )
+            _resume_at = max(_resume_at, time.monotonic() + exc.retry_after)
             if on_retry:
                 on_retry(attempt, wait_s)
             await asyncio.sleep(wait_s)

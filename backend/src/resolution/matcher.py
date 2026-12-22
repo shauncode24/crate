@@ -16,6 +16,7 @@ from __future__ import annotations
 AUTO_ACCEPT_THRESHOLD  = 0.80
 REVIEW_FLOOR           = 0.50
 REVIEW_CANDIDATE_COUNT = 3
+MAX_CANDIDATES         = 10   # kept per song; more only bloats responses
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
@@ -41,7 +42,7 @@ def bucket_match(parsed_song: dict, scored_candidates: list[dict]) -> dict:
         scored_candidates,
         key=lambda c: c.get("score", {}).get("final", 0),
         reverse=True,
-    )
+    )[:MAX_CANDIDATES]
 
     best      = sorted_cands[0] if sorted_cands else None
     top_score = best["score"]["final"] if best else float("-inf")

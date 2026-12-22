@@ -123,6 +123,24 @@ def variant_tags(title: str) -> set[str]:
     return tags
 
 
+def is_qualifier(text: str) -> bool:
+    """True for "Live", "Remastered 2011" and the like, on their own."""
+    return bool(_BENIGN.search(text.strip()) or variant_tags(f"x ({text})"))
+
+
+_PART_NUMBER = re.compile(r"\b(part|pt|vol|volume|chapter|no|act)\b\.?|^[ivx]+$|^\d+$", re.I)
+
+
+def song_key(title: str) -> str:
+    """
+    Identifies a song regardless of version: "Yellow (Live)" and "Yellow -
+    Remastered" share a key, but "Snowfall, Pt. 2" keeps its part number.
+    """
+    core, qualifiers = split_title(title)
+    parts = [q for q in qualifiers if _PART_NUMBER.search(q) and not _BENIGN.search(q)]
+    return normalise(" ".join([core, *parts]))
+
+
 def requested_tags(*texts: Optional[str]) -> set[str]:
     """Variant tags the user asked for anywhere in their own text."""
     found: set[str] = set()
@@ -252,6 +270,7 @@ class ScoreBreakdown:
     rank:            float   # 0–1 component
     modifier_factor: float   # 1.0 or MODIFIER_FACTOR
     final:           float   # weighted score after modifier and gates, 0–1
+    swapped:         bool = False   # matched after reading the input as "Artist - Title"
 
     def to_dict(self) -> dict:
         return {
@@ -260,6 +279,7 @@ class ScoreBreakdown:
             "rank":           self.rank,
             "modifierFactor": self.modifier_factor,
             "final":          self.final,
+            "swapped":        self.swapped,
         }
 
 
@@ -277,7 +297,26 @@ def _covers_free_text(parsed_title: str, candidate: dict) -> bool:
 
 def score_candidate(parsed_song: dict, candidate: dict) -> ScoreBreakdown:
     """
-    Score a single candidate against the parsed song.
+    Score a candidate, also trying title and artist the other way round.
+
+    Lists are often written "Artist - Title". The swapped reading only counts
+    when both sides match almost exactly, so it cannot promote a loose match.
+    """
+    direct = _score_reading(parsed_song, candidate)
+    title, artist = parsed_song["title"], parsed_song.get("artist")
+    if not artist or direct.final >= AUTO_ACCEPT_THRESHOLD:
+        return direct
+
+    swapped = _score_reading({**parsed_song, "title": artist, "artist": title}, candidate)
+    if swapped.title >= 0.9 and swapped.artist >= 0.9 and swapped.final > direct.final:
+        swapped.swapped = True
+        return swapped
+    return direct
+
+
+def _score_reading(parsed_song: dict, candidate: dict) -> ScoreBreakdown:
+    """
+    Score a single candidate against one reading of the parsed song.
 
     parsed_song keys: title, artist (str|None), raw_text (str|None)
     candidate keys:   title, artist, artists, rank

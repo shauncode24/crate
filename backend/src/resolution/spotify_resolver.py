@@ -101,6 +101,10 @@ def _build_rungs(title: str, artist: str | None) -> list[dict]:
 
 
 def _is_confident(candidate: dict, title: str, artist: str | None) -> bool:
+    return _reads_as(candidate, title, artist) or bool(artist) and _reads_as(candidate, artist, title)
+
+
+def _reads_as(candidate: dict, title: str, artist: str | None) -> bool:
     if score_title(title, candidate["title"]) < 0.9:
         return False
     if variant_tags(candidate["title"]) - variant_tags(title):

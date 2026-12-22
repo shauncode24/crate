@@ -93,3 +93,20 @@ def test_resolver_keeps_searching_past_a_poor_first_rung(monkeypatch):
     found = asyncio.run(sr.SpotifyResolver().search("Yellow", "Coldplay", "token"))
     assert [c["id"] for c in found] == ["bad", "good"]
     assert len(queries) == 2
+
+
+def test_artist_first_lists_are_understood():
+    result = resolve("Queen", "Bohemian Rhapsody", track("q", "Bohemian Rhapsody - Remastered 2011", "Queen"))
+    assert result["status"] == "auto"
+    assert result["chosen"]["score"]["swapped"] is True
+
+
+def test_swapping_does_not_promote_loose_matches():
+    result = resolve("Queen", "Bohemian Rhapsody", track("x", "Queen", "Some Stranger"))
+    assert result["status"] == "review"
+    assert not result["topCandidates"][0]["score"]["swapped"]
+
+
+def test_candidates_are_capped():
+    result = resolve("Hello", None, *(track(str(i), "Hello", f"Artist {i}") for i in range(30)))
+    assert len(result["allCandidates"]) == 10

@@ -1,7 +1,9 @@
 # Runs server-side so the API key never leaves the backend.
 # The frontend calls POST /api/parse/llm and gets back {songs, playlistName, playlistDescription}.
 
+import hashlib
 import os
+from collections import OrderedDict
 
 from ..gemini import GeminiError, generate_json
 
@@ -12,6 +14,31 @@ def _load_system_prompt() -> str:
     """Loads the system instruction prompt from its dedicated text file."""
     with open(_PROMPT_PATH, "r", encoding="utf-8") as f:
         return f.read().strip()
+
+
+_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "songs": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "title": {"type": "STRING"},
+                    "artist": {"type": "STRING", "nullable": True},
+                },
+                "required": ["title"],
+            },
+        },
+        "playlistName": {"type": "STRING"},
+        "playlistDescription": {"type": "STRING"},
+    },
+    "required": ["songs", "playlistName", "playlistDescription"],
+}
+
+# Re-pasting the same list (after "Start over", say) should not cost another call.
+_CACHE_SIZE = 200
+_cache: OrderedDict[str, dict] = OrderedDict()
 
 
 async def extract_with_llm(raw_text: str) -> dict:
@@ -30,11 +57,16 @@ async def extract_with_llm(raw_text: str) -> dict:
         GeminiError: if the key is unset, the API call fails,
                      or the model returns something unusable.
     """
-    parsed = await generate_json(raw_text, system_prompt=_load_system_prompt(), timeout=120.0)
+    key = hashlib.sha256(raw_text.strip().encode()).hexdigest()
+    if key in _cache:
+        _cache.move_to_end(key)
+        return _cache[key]
+
+    parsed = await generate_json(raw_text, system_prompt=_load_system_prompt(), schema=_SCHEMA, timeout=120.0)
 
     # ── Handle new object shape: {songs, playlistName, playlistDescription} ──
     if isinstance(parsed, dict):
-        raw_songs = parsed.get("songs", [])
+        raw_songs = parsed.get("songs") or []
         playlist_name = str(parsed.get("playlistName", "")).strip()
         playlist_description = str(parsed.get("playlistDescription", "")).strip()
     elif isinstance(parsed, list):
@@ -61,8 +93,13 @@ async def extract_with_llm(raw_text: str) -> dict:
         and entry["title"].strip()
     ]
 
-    return {
+    result = {
         "songs": songs,
         "playlistName": playlist_name,
         "playlistDescription": playlist_description,
     }
+    if songs:
+        _cache[key] = result
+        while len(_cache) > _CACHE_SIZE:
+            _cache.popitem(last=False)
+    return result

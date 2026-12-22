@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
+from ..auth import bearer_token, require_spotify_user
 from .spotify_resolver import SpotifyAuthError, SpotifyResolver
 from .scorer            import rank_candidates
 from .matcher           import bucket_match
@@ -151,12 +152,6 @@ async def _resolve_one(
     return resolved
 
 
-def _check_auth(authorization: str) -> str:
-    if not authorization.lower().startswith("bearer ") or not authorization[len("bearer "):].strip():
-        raise HTTPException(status_code=401, detail="Authorization header must be 'Bearer <token>'")
-    return authorization[len("bearer "):]
-
-
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @router.post("/resolve", response_model=ResolveResponse)
@@ -169,7 +164,7 @@ async def resolve(
     once, retrying individual 429s with backoff. Cache hits, successes, and
     errors are all returned — nothing is dropped.
     """
-    token = _check_auth(authorization)
+    token = bearer_token(authorization)
 
     async def worker(song: ParsedSong, _index: int) -> dict:
         return await _resolve_one(song, token)
@@ -196,7 +191,7 @@ async def resolve_stream(
       {"type": "done", "results": [...], "cacheStats": {...}}
       {"type": "error", "message": "..."}   (instead of "done")
     """
-    token = _check_auth(authorization)
+    token = bearer_token(authorization)
 
     resolver = _resolver
     if body.simulate429At is not None and _debug_enabled():
@@ -273,13 +268,9 @@ class CheckDuplicatesRequest(BaseModel):
     existingTracks:  list[dict] = Field(max_length=10000)
 
 
-@router.post("/resolve/check-duplicates")
-async def check_duplicates_endpoint(
-    body: CheckDuplicatesRequest,
-    authorization: str = Header(..., description="Bearer <spotify_access_token>"),
-) -> dict:
+@router.post("/resolve/check-duplicates", dependencies=[Depends(require_spotify_user)])
+async def check_duplicates_endpoint(body: CheckDuplicatesRequest) -> dict:
     """Check resolved matches against existing tracks in the playlist."""
-    _check_auth(authorization)
     logger.info(
         "[Duplicates API] %d matches against %d existing tracks",
         len(body.resolvedMatches), len(body.existingTracks),

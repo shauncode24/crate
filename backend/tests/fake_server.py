@@ -14,7 +14,7 @@ import sys
 
 import uvicorn
 
-from src import gemini
+from src import auth, gemini
 from src.extraction import llm_fallback
 from src.resolution import duplicates
 from src.resolution import spotify_resolver as sr
@@ -61,7 +61,7 @@ async def fake_search(query: str, limit: int, token: str) -> list[dict]:
 
 async def fake_generate_json(text: str, *, system_prompt=None, **_):
     if system_prompt is None:
-        return {"is_same_song": True}
+        return {"same": list(range(100))}
     if "gemini down" in text.lower():
         raise gemini.GeminiError("Gemini quota exceeded (429). Please wait and try again.")
     songs = []
@@ -71,7 +71,12 @@ async def fake_generate_json(text: str, *, system_prompt=None, **_):
     return {"songs": songs, "playlistName": "Velvet Static", "playlistDescription": "Arena rock and quiet ballads."}
 
 
+async def fake_spotify_status(token: str) -> int:
+    return 401 if token == "expired" else 200
+
+
 def install() -> None:
+    auth._spotify_status = fake_spotify_status
     sr._search_spotify = fake_search
     llm_fallback.generate_json = fake_generate_json
     duplicates.generate_json = fake_generate_json
