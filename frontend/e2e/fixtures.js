@@ -55,7 +55,7 @@ export const test = base.extend({
     await use(spotify);
   },
   /** A page that is already logged in. */
-  app: async ({ page, spotify: _spotify }, use) => {
+  app: async ({ page, spotify: _ }, use) => {
     await page.addInitScript(() => {
       if (!localStorage.getItem('crate_spotify_tokens')) {
         localStorage.setItem('crate_spotify_tokens', JSON.stringify({

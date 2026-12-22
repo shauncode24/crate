@@ -14,6 +14,7 @@ const SCOPES = [
   'playlist-modify-public',
   'playlist-modify-private',
   'playlist-read-private',
+  'playlist-read-collaborative',
 ].join(' ');
 
 const TOKEN_STORAGE_KEY = 'crate_spotify_tokens';
@@ -57,7 +58,9 @@ export async function handleAuthCallback() {
     // Clear the error query param and redirect URL path in the browser address bar
     // so a subsequent manual page refresh loads the clean homepage.
     window.history.replaceState({}, document.title, '/');
-    throw new Error(`Spotify authorization failed: ${error}`);
+    throw new Error(error === 'access_denied'
+      ? 'Spotify login was cancelled. Crate needs access to create playlists for you.'
+      : `Spotify authorization failed: ${error}`);
   }
   if (!code) {
     return false;
@@ -133,6 +136,14 @@ export function clearTokens() {
   localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
+/** Fired on window when the login can no longer be renewed. */
+export const SESSION_EXPIRED_EVENT = 'crate:session-expired';
+
+function expireSession() {
+  clearTokens();
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
 export function isLoggedIn() {
   return !!getTokens();
 }
@@ -155,13 +166,25 @@ async function refreshAccessToken(refreshToken) {
   if (!response.ok) {
     const text = await response.text();
     // invalid_grant: the refresh token is dead, so drop it and force a new login.
-    if (response.status === 400) clearTokens();
+    if (response.status === 400) {
+      expireSession();
+      throw new Error('Your Spotify login has expired. Please log in again.');
+    }
     throw new Error(`Token refresh failed: ${response.status} ${text}`);
   }
 
   const data = await response.json();
   saveTokens(data);
   return data.access_token;
+}
+
+// Spotify replaces the refresh token on every use, so two refreshes at once
+// would invalidate each other and log the user out. Callers share one.
+let refreshInFlight = null;
+
+function refreshOnce(refreshToken) {
+  refreshInFlight ??= refreshAccessToken(refreshToken).finally(() => { refreshInFlight = null; });
+  return refreshInFlight;
 }
 
 // ---------- The function everything else should call ----------
@@ -180,9 +203,9 @@ export async function getValidAccessToken({ forceRefresh = false } = {}) {
   }
 
   if (!tokens.refresh_token) {
-    clearTokens();
+    expireSession();
     throw new Error('Access token expired and no refresh token available — please log in again.');
   }
 
-  return refreshAccessToken(tokens.refresh_token);
+  return refreshOnce(tokens.refresh_token);
 }

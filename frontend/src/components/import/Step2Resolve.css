@@ -185,7 +185,9 @@ html[data-theme='dark'] .resolve-alert--warning {
 
 .resolve-status-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  margin: 0;
   gap: 16px;
   width: 100%;
 }
@@ -228,7 +230,7 @@ html[data-theme='dark'] .resolve-alert--warning {
 .resolve-status-card--ready .resolve-status-card__icon-wrapper {
   background: rgba(29, 185, 84, 0.08);
   border: 1.5px solid rgba(29, 185, 84, 0.2);
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .resolve-status-card--ready.resolve-status-card--active {
@@ -238,7 +240,7 @@ html[data-theme='dark'] .resolve-alert--warning {
 .resolve-status-card--review .resolve-status-card__icon-wrapper {
   background: rgba(255, 164, 43, 0.08);
   border: 1.5px solid rgba(255, 164, 43, 0.2);
-  color: var(--warning);
+  color: var(--warning-ink);
 }
 
 .resolve-status-card--review.resolve-status-card--active {
@@ -461,7 +463,7 @@ html[data-theme='dark'] .resolve-alert--warning {
 .resolve-btn--submit {
   width: 100%;
   background: var(--brand);
-  color: #ffffff;
+  color: var(--brand-text);
   padding: 16px 24px;
   font-size: 15px;
   font-weight: 700;
@@ -692,7 +694,7 @@ html[data-theme='dark'] .resolve-songs-panel__header:hover {
 }
 .resolve-chip--auto .resolve-chip__status-icon {
   background: var(--brand);
-  color: #ffffff;
+  color: var(--brand-text);
 }
 
 .resolve-chip--review {
@@ -807,4 +809,166 @@ html[data-theme='dark'] .resolve-songs-panel__header:hover {
     border: 1px solid var(--border) !important;
     margin-left: 0 !important;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Editable song list
+   -------------------------------------------------------------------------- */
+
+.resolve-songs-panel__header {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+.resolve-songs-panel__content {
+  padding: 0;
+  max-height: min(480px, 60vh);
+}
+
+.song-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.song-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--border);
+  /* Long lists: skip rendering rows that are off screen. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
+.song-row__num {
+  min-width: 24px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.song-row__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.song-row__title,
+.song-row__artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-row__title {
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.song-row__artist {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.song-row__status {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.song-row__status--auto { color: var(--brand-ink); }
+.song-row__status--review { color: var(--warning-ink); }
+.song-row__status--notfound,
+.song-row__status--error { color: var(--danger); }
+
+.song-row__actions {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.song-row__btn {
+  min-height: 36px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.song-row__btn:hover:not(:disabled) {
+  background: var(--border);
+  color: var(--text-h);
+}
+
+.song-row__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.song-row__btn--strong { color: var(--text-h); }
+
+.song-form {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+}
+
+.song-form .resolve-input {
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+}
+
+.song-list__add { padding: 14px 24px; }
+
+.resolve-btn--quiet {
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-h);
+}
+
+.resolve-status-card__number { margin: 0; }
+
+.resolve-field__help-text--danger { color: var(--danger); }
+
+@media (max-width: 600px) {
+  .resolve-status-card {
+    padding: 14px 8px;
+    gap: 6px;
+  }
+
+  .resolve-status-card__icon-wrapper { display: none; }
+  .resolve-status-card__label { font-size: 12px; }
+
+  .resolve-status-grid {
+    display: flex;
+    gap: 8px;
+  }
+
+  .resolve-status-card { flex: 1; }
+
+  .song-row {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    padding: 10px 16px;
+  }
+
+  .song-row__text { flex-basis: 60%; }
+  .song-row__actions { margin-left: auto; }
+  .song-form { flex-wrap: wrap; }
+  .song-form .resolve-input { flex-basis: 100%; }
+  .song-list__add { padding: 14px 16px; }
 }

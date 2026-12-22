@@ -1,89 +1,110 @@
-import React, { useState } from 'react';
+import { memo, useState } from 'react';
+import { plural } from '../../../lib/format.js';
 
-/**
- * ExtractedSongsPanel
- * Collapsible panel showing the raw songs extracted in Step 1.
- */
-export default function ExtractedSongsPanel({
-  songs = [],
-  resolveState,
-  resolveResults = [],
-  onBack,
-}) {
-  const [isOpen, setIsOpen] = useState(false);
+const STATUS = {
+  auto: 'Ready',
+  review: 'Needs review',
+  notfound: 'Not found',
+  error: 'Search failed',
+};
 
-  if (songs.length === 0) return null;
-
-  const hasResults = resolveState === 'running' || resolveState === 'done';
-  const panelLabel = hasResults ? 'Spotify Match Status' : 'Extracted Track List';
+function SongForm({ song, submitLabel, onSubmit, onCancel }) {
+  const [title, setTitle] = useState(song?.title ?? '');
+  const [artist, setArtist] = useState(song?.artist ?? '');
 
   return (
-    <div className={`resolve-card resolve-songs-panel ${isOpen ? 'resolve-songs-panel--open' : ''}`}>
-      <div className="resolve-songs-panel__header" onClick={() => setIsOpen(!isOpen)}>
-        <div className="resolve-songs-panel__title-group">
-          <svg
-            className="resolve-songs-panel__chevron"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-          >
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-          <span className="resolve-songs-panel__label">{panelLabel}</span>
-          <span className="resolve-songs-panel__count">{songs.length} tracks detected</span>
-        </div>
-        <button
-          type="button"
-          className="resolve-songs-panel__repaste"
-          onClick={(e) => {
-            e.stopPropagation(); // Avoid toggling accordion
-            onBack();
+    <form
+      className="song-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!title.trim()) return;
+        onSubmit({ title: title.trim(), artist: artist.trim() || null });
+        setTitle('');
+        setArtist('');
+      }}
+      onKeyDown={(e) => { if (e.key === 'Escape') onCancel?.(); }}
+    >
+      <input className="resolve-input" aria-label="Title" placeholder="Title" value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} autoFocus={Boolean(song)} />
+      <input className="resolve-input" aria-label="Artist" placeholder="Artist (optional)" value={artist} maxLength={500} onChange={(e) => setArtist(e.target.value)} />
+      <button type="submit" className="song-row__btn song-row__btn--strong" disabled={!title.trim()}>{submitLabel}</button>
+      {onCancel && <button type="button" className="song-row__btn" onClick={onCancel}>Cancel</button>}
+    </form>
+  );
+}
+
+// Memoised: a list can be a thousand rows, and results arrive one at a time.
+const SongRow = memo(function SongRow({ song, index, status, busy, onEdit }) {
+  const [editing, setEditing] = useState(false);
+
+  if (editing && !busy) {
+    return (
+      <li className="song-row">
+        <SongForm
+          song={song}
+          submitLabel="Save"
+          onCancel={() => setEditing(false)}
+          onSubmit={(next) => {
+            setEditing(false);
+            if (next.title !== song.title || next.artist !== song.artist) onEdit(index, next);
           }}
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path d="M19 12H5" />
-            <polyline points="12 19 5 12 12 5" />
-          </svg>
-          Re-paste
-        </button>
-      </div>
+        />
+      </li>
+    );
+  }
+
+  return (
+    <li className="song-row">
+      <span className="song-row__num">{index + 1}</span>
+      <span className="song-row__text">
+        <span className="song-row__title">{song.title}</span>
+        <span className="song-row__artist">{song.artist || 'No artist given'}</span>
+      </span>
+      {status && <span className={`song-row__status song-row__status--${status}`}>{STATUS[status]}</span>}
+      <span className="song-row__actions">
+        <button type="button" className="song-row__btn" disabled={busy} aria-label={`Edit ${song.title}`} onClick={() => setEditing(true)}>Edit</button>
+        <button type="button" className="song-row__btn" disabled={busy} aria-label={`Remove ${song.title}`} onClick={() => onEdit(index, null)}>Remove</button>
+      </span>
+    </li>
+  );
+});
+
+/** The list of songs: correct, remove or add before (or after) searching. */
+export default function ExtractedSongsPanel({ songs, results, busy, onEdit, defaultOpen }) {
+  // null = follow the default: open before the search, closed once it starts.
+  const [choice, setChoice] = useState(null);
+  const isOpen = choice ?? defaultOpen;
+
+  return (
+    <section className={`resolve-card resolve-songs-panel ${isOpen ? 'resolve-songs-panel--open' : ''}`}>
+      <button type="button" className="resolve-songs-panel__header" aria-expanded={isOpen} onClick={() => setChoice(!isOpen)}>
+        <svg className="resolve-songs-panel__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+        <span className="resolve-songs-panel__label">Your songs</span>
+        <span className="resolve-songs-panel__count">{plural(songs.length, 'song')}</span>
+      </button>
 
       {isOpen && (
         <div className="resolve-songs-panel__content">
-          <div className="resolve-song-chips">
-            {songs.map((song, i) => {
-              const result = resolveResults[i];
-              const hasResult = !!result;
-              const status = result?.status; // 'auto' | 'review' | 'notfound'
-
-              let chipClass = '';
-
-              if (hasResults) {
-                if (!hasResult) {
-                  chipClass = 'resolve-song-chip--pending';
-                } else if (status === 'auto') {
-                  chipClass = 'resolve-song-chip--auto';
-                } else if (status === 'review') {
-                  chipClass = 'resolve-song-chip--review';
-                } else {
-                  chipClass = 'resolve-song-chip--notfound';
-                }
-              }
-
-              return (
-                <div key={i} className={`resolve-song-chip ${chipClass}`}>
-                  <span className="resolve-song-chip__num">{i + 1}</span>
-                  <span className="resolve-song-chip__title">{song.title}</span>
-                  {song.artist && (
-                    <span className="resolve-song-chip__artist">by {song.artist}</span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <ul className="song-list">
+            {songs.map((song, i) => (
+              <SongRow
+                key={`${i}:${song.title}:${song.artist}`}
+                song={song}
+                index={i}
+                status={results[i]?.status}
+                busy={busy}
+                onEdit={onEdit}
+              />
+            ))}
+          </ul>
+          {!busy && (
+            <div className="song-list__add">
+              <SongForm submitLabel="Add song" onSubmit={(song) => onEdit(songs.length, song)} />
+            </div>
+          )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -1,29 +1,15 @@
-import React from 'react';
-
-/**
- * ImportSettingsCard
- * Handles playlist configuration (selecting playlists, entering custom IDs)
- * and triggering duplicate checks/confirmations.
- */
-export default function ImportSettingsCard({
-  playlists = [],
-  loadingPlaylists = false,
-  selectedPlaylistId = '',
-  customPlaylistId = '',
-  deduplicateEnabled = true,
-  checkingDuplicates = false,
-  duplicateError = null,
-  onPlaylistChange,
-  onCustomPlaylistChange,
-  onDeduplicateChange,
-  onEnterPreview,
-}) {
+/** Where the songs go, and whether to check for duplicates first. */
+export default function ImportSettingsCard({ pipeline }) {
+  const {
+    playlists, playlistsState, selectedPlaylistId, customPlaylistId, deduplicate, isPublic,
+    checkingDuplicates, duplicateError, patch, loadPlaylists, enterPreview,
+  } = pipeline;
   const isCustom = selectedPlaylistId === 'custom';
   const isSubmitDisabled = checkingDuplicates || (isCustom && !customPlaylistId.trim());
 
   return (
     <div className="resolve-card resolve-settings-card">
-      <h3 className="resolve-settings-card__title">Import Settings</h3>
+      <h2 className="resolve-settings-card__title">Import Settings</h2>
 
       <div className="resolve-settings-card__body">
         {/* Target Playlist Selector */}
@@ -32,7 +18,7 @@ export default function ImportSettingsCard({
             Target Playlist
           </label>
           
-          {loadingPlaylists ? (
+          {playlistsState === 'loading' ? (
             <div className="resolve-field__loading">
               <span className="resolve-spinner spin" />
               <span>Loading playlists from Spotify...</span>
@@ -44,10 +30,10 @@ export default function ImportSettingsCard({
                   id="target-playlist-select"
                   className="resolve-select"
                   value={selectedPlaylistId}
-                  onChange={(e) => onPlaylistChange(e.target.value)}
+                  onChange={(e) => patch({ selectedPlaylistId: e.target.value })}
                 >
                   <option value="">Create a new playlist</option>
-                  <option value="custom">Enter Playlist ID manually</option>
+                  <option value="custom">Paste a playlist link</option>
                   {playlists.map((pl) => (
                     <option key={pl.id} value={pl.id}>
                       {pl.name} ({pl.items?.total ?? pl.tracks?.total ?? 0} tracks)
@@ -65,21 +51,29 @@ export default function ImportSettingsCard({
                 <div className="resolve-input-wrapper">
                   <input
                     type="text"
+                    aria-label="Playlist link or ID"
                     className="resolve-input"
                     placeholder="Paste Spotify playlist link or ID"
                     value={customPlaylistId}
-                    onChange={(e) => onCustomPlaylistChange(e.target.value.trim())}
+                    onChange={(e) => patch({ customPlaylistId: e.target.value.trim() })}
                   />
                 </div>
               )}
 
               <p className="resolve-field__help-text">
                 {selectedPlaylistId === 'custom'
-                  ? 'To find the ID, copy the Spotify playlist link and extract the characters after "/playlist/" (e.g., 37i9dQZF1DXcBWIGgo7BmE).'
+                  ? 'In Spotify, open the playlist and choose Share, then Copy link. You need to own it or be a collaborator.'
                   : selectedPlaylistId
-                  ? 'Matched tracks will be appended directly to your selected existing playlist.'
-                  : 'Crate will create a brand new private playlist in your Spotify account with your matched tracks.'}
+                  ? 'Matched tracks are added to the end of this playlist.'
+                  : 'You can choose its name before anything is saved.'}
               </p>
+
+              {playlistsState === 'error' && (
+                <p className="resolve-field__help-text resolve-field__help-text--danger" role="alert">
+                  Your playlists could not be loaded.{' '}
+                  <button type="button" className="step1__link" onClick={loadPlaylists}>Try again</button>
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -90,16 +84,31 @@ export default function ImportSettingsCard({
             <input
               type="checkbox"
               className="resolve-checkbox"
-              checked={deduplicateEnabled}
-              onChange={(e) => onDeduplicateChange(e.target.checked)}
+              checked={deduplicate}
+              onChange={(e) => patch({ deduplicate: e.target.checked })}
             />
             <span className="resolve-checkbox-custom" />
-            <span className="resolve-checkbox-text">Check for duplicates before importing</span>
+            <span className="resolve-checkbox-text">Skip duplicates</span>
           </label>
         </div>
 
+        {!selectedPlaylistId && (
+          <div className="resolve-checkbox-field">
+            <label className="resolve-checkbox-label">
+              <input
+                type="checkbox"
+                className="resolve-checkbox"
+                checked={isPublic}
+                onChange={(e) => patch({ isPublic: e.target.checked })}
+              />
+              <span className="resolve-checkbox-custom" />
+              <span className="resolve-checkbox-text">Show the new playlist on my profile</span>
+            </label>
+          </div>
+        )}
+
         {duplicateError && (
-          <p className="resolve-field__help-text" role="alert" style={{ color: 'var(--danger)' }}>
+          <p className="resolve-field__help-text resolve-field__help-text--danger" role="alert">
             {duplicateError}
           </p>
         )}
@@ -109,7 +118,7 @@ export default function ImportSettingsCard({
           <button
             type="button"
             className="resolve-btn resolve-btn--submit"
-            onClick={onEnterPreview}
+            onClick={enterPreview}
             disabled={isSubmitDisabled}
           >
             {checkingDuplicates ? (
@@ -118,7 +127,7 @@ export default function ImportSettingsCard({
                 Checking duplicates...
               </>
             ) : (
-              'Review & confirm'
+              'Review matches'
             )}
           </button>
         </div>

@@ -31,6 +31,11 @@ export default defineConfig([
   },
   {
     files: ['tests/**/*.js', 'e2e/**/*.js', '*.config.js'],
-    languageOptions: { globals: globals.node },
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
+    // Playwright fixtures take a callback named `use`.
+    files: ['e2e/**/*.js'],
+    rules: { 'react-hooks/rules-of-hooks': 'off', 'no-unused-vars': ['error', { argsIgnorePattern: '^_' }] },
   },
 ])

@@ -1,59 +1,30 @@
-// Single entry point for all song extraction.
-// Sends the entire raw pasted text to the backend in one call.
-// Returns: { songs: [{title, artist, rawText, parseMethod}], playlistName, playlistDescription }
-
-import mockSongs from './mockSongs.json';
+/**
+ * extract.js — pasted text → songs, via the backend.
+ *
+ * Returns { songs: [{ title, artist }], playlistName, playlistDescription, method }
+ * where method is "ai", or "basic" when the text was read as a plain list.
+ */
+import { getValidAccessToken } from '../auth/spotifyAuth.js';
 import { backendError } from '../lib/apiError.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000';
 
-// Toggle this flag to switch between mock/testing and production API extraction.
-const USE_MOCK = false;
-
-/**
- * Extract songs from raw pasted text. In a single LLM call the backend also
- * suggests a playlist name and description.
- *
- * @param {string} rawText  — the full pasted block, as-is
- * @returns {Promise<{
- *   songs: Array<{title: string, artist: string|null, rawText: string, parseMethod: string}>,
- *   playlistName: string,
- *   playlistDescription: string,
- * }>}
- */
-export async function extractSongs(rawText) {
-  if (USE_MOCK) {
-    // Simulate network delay for UI responsiveness testing
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    // Tag each song with parseMethod. In mock mode we simulate a realistic
-    // ~8% LLM fallback rate (every 12th song uses the LLM path).
-    const songs = mockSongs.songs.map((song, idx) => ({
-      ...song,
-      parseMethod: idx % 12 === 0 ? 'llm' : 'heuristic',
-    }));
-    return {
-      songs,
-      // Mock playlist suggestion — representative of ambient/lo-fi vibes
-      playlistName: 'Late Night Focus',
-      playlistDescription: 'Ambient and lo-fi tracks, imported from a comfort-songs post.',
-    };
-  }
-
-  const res = await fetch(`${API_BASE}/api/parse/llm`, {
+async function parse(path, rawText, { signal, headers } = {}) {
+  const res = await fetch(`${API_BASE}/api/parse/${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify({ raw_text: rawText }),
+    signal,
   });
-
   if (!res.ok) throw await backendError(res);
-
-  const data = await res.json();
-  // Real LLM backend always uses the LLM path
-  const songs = (data.songs ?? []).map((song) => ({ ...song, parseMethod: 'llm' }));
-
-  return {
-    songs,
-    playlistName: data.playlistName ?? '',
-    playlistDescription: data.playlistDescription ?? '',
-  };
+  return res.json();
 }
+
+/** Gemini extraction. The backend falls back to the basic parser if it can. */
+export async function extractSongs(rawText, { signal } = {}) {
+  const token = await getValidAccessToken();
+  return parse('llm', rawText, { signal, headers: { Authorization: `Bearer ${token}` } });
+}
+
+/** Instant extraction for one-song-per-line lists. Rejects other text. */
+export const extractSongsBasic = (rawText) => parse('basic', rawText);

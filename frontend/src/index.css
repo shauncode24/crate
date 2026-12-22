@@ -6,7 +6,9 @@
   /* brand */
   --brand: #1db954;
   --brand-hover: #1ed760;
-  --brand-text: #ffffff;
+  --brand-text: #06210f;      /* on brand green: white is too faint to read */
+  --brand-ink: #117a37;       /* green text on a surface */
+  --warning-ink: #935300;
 
   /* surface */
   --bg: #f6f6f6;
@@ -16,7 +18,7 @@
   /* text */
   --text: #535353;
   --text-h: #121212;
-  --text-muted: #727272;
+  --text-muted: #6b6b6b;
 
   /* status */
   --danger: #e91429;
@@ -30,6 +32,7 @@
   --code-bg: #f4f3ec;
   --shadow: rgba(0, 0, 0, 0.08) 0 10px 20px -5px, rgba(0, 0, 0, 0.04) 0 4px 6px -2px;
   --shadow-sm: rgba(0, 0, 0, 0.06) 0 2px 6px -1px;
+  --shadow-md: var(--shadow);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
@@ -42,7 +45,7 @@
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.3);
 
   font: 16px/150% var(--sans);
-  color-scheme: light dark;
+  color-scheme: light;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -54,6 +57,10 @@
 
 /* ── Dark mode — manual override (data-theme="dark" on <html>) ── */
 html[data-theme='dark'] {
+  --brand-ink: #1ed760;
+  --warning-ink: #ffb454;
+  --danger: #ff6b78;
+
   --bg: #121212;
   --bg-elevated: #181818;
   --border: #2a2a2a;
@@ -70,6 +77,7 @@ html[data-theme='dark'] {
   --shadow: rgba(0, 0, 0, 0.5) 0 10px 20px -5px, rgba(0, 0, 0, 0.3) 0 4px 6px -2px;
   --shadow-sm: rgba(0, 0, 0, 0.4) 0 2px 6px -1px;
 
+  color-scheme: dark;
   --scrollbar-thumb: rgba(255, 255, 255, 0.15);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
 }
@@ -80,7 +88,7 @@ html[data-theme='light'] {
   --border: #ebebeb;
   --text: #535353;
   --text-h: #121212;
-  --text-muted: #727272;
+  --text-muted: #6b6b6b;
   --code-bg: #f4f3ec;
   --shadow: rgba(0, 0, 0, 0.08) 0 10px 20px -5px, rgba(0, 0, 0, 0.04) 0 4px 6px -2px;
   --shadow-sm: rgba(0, 0, 0, 0.06) 0 2px 6px -1px;
@@ -148,7 +156,10 @@ p {
   margin: 0;
 }
 
-button {
+button,
+input,
+select,
+textarea {
   font-family: var(--sans);
 }
 
@@ -207,4 +218,68 @@ code {
   margin: 0 auto;
   width: 100%;
   padding: 32px 16px 48px;
+}
+/* ── Notices above the current step ── */
+.page-notice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 800px;
+  margin: 0 auto 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--text-h);
+  font-size: 14px;
+}
+
+.page-notice--danger {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.page-notice__close {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin: -2px -6px -2px 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ── Keyboard focus and motion ── */
+:is(button, a, input, select, textarea, summary):focus-visible,
+.resolve-checkbox:focus-visible ~ .resolve-checkbox-custom {
+  outline: 2px solid var(--brand-ink);
+  outline-offset: 2px;
+}
+
+:is(input, select, textarea):focus-visible {
+  outline-offset: -1px;
+  box-shadow: none !important;   /* one ring, not two */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  /* Spinners carry meaning: keep them, slower. */
+  .spin,
+  .step1__spinner,
+  .rpt-loading__spinner {
+    animation-duration: 3s !important;
+    animation-iteration-count: infinite !important;
+  }
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import { plural } from '../../../lib/format.js';
 
 /**
  * SummaryStickyBar
@@ -16,7 +16,7 @@ export default function SummaryStickyBar({
   onSelectAllHighest,
   playlistName = 'Untitled Playlist',
 }) {
-  const canConfirm = reviewPendingCount === 0;
+  const canConfirm = reviewPendingCount === 0 && readyCount > 0;
   
   // Compute insights
   const resolvedReviews = totalReviews - reviewPendingCount;
@@ -35,7 +35,7 @@ export default function SummaryStickyBar({
               type="button"
               className="drp-sticky-btn drp-sticky-btn--secondary"
               onClick={onSelectAllHighest}
-              title="Auto-select the highest rated Spotify match for all ambiguous tracks"
+              title="Take the top suggestion for every song that still needs a choice"
             >
               Use Best Matches
             </button>
@@ -50,13 +50,8 @@ export default function SummaryStickyBar({
             className={`drp-sticky-btn ${canConfirm ? 'drp-sticky-btn--enabled' : 'drp-sticky-btn--disabled'}`}
             disabled={!canConfirm}
             onClick={onConfirm}
-            title={
-              reviewPendingCount > 0
-                ? `Resolve the remaining ${reviewPendingCount} review items to unlock import`
-                : 'Import these tracks to Spotify'
-            }
           >
-            Import {readyCount} track{readyCount !== 1 ? 's' : ''}
+            Import {plural(readyCount, 'song')}
           </button>
         </div>
 
@@ -66,7 +61,7 @@ export default function SummaryStickyBar({
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
-            <span>Resolve all review items below to unlock the import action.</span>
+            <span>Choose a match or skip each song below to continue.</span>
           </div>
         )}
 
@@ -100,7 +95,7 @@ export default function SummaryStickyBar({
             <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
           <span className="drp-sticky-count__text">
-            <strong>{reviewPendingCount}</strong> need review
+            <strong>{reviewPendingCount}</strong> to check
           </span>
         </div>
 

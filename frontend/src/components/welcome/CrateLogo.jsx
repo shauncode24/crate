@@ -1,4 +1,4 @@
-import logoImg from '../../assets/logo3.png';
+import logoImg from '../../assets/logo.webp';
 import './CrateLogo.css';
 
 /**

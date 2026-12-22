@@ -1,88 +1,37 @@
-import React from 'react';
 import './Step2Resolve.css';
 import SearchProgressCard from './resolve/SearchProgressCard.jsx';
 import MatchStatusGrid from './resolve/MatchStatusGrid.jsx';
 import ImportSettingsCard from './resolve/ImportSettingsCard.jsx';
 import ExtractedSongsPanel from './resolve/ExtractedSongsPanel.jsx';
 
-/**
- * Step2Resolve — Spotify batch-search and playlist-selector screen.
- * Orchestrates SearchProgressCard, MatchStatusGrid, ImportSettingsCard, 
- * and ExtractedSongsPanel.
- */
-export default function Step2Resolve({
-  songs,
-  isLoggedIn,
-  resolveState,
-  resolveError,
-  resolveResults,
-  batchProgress,
-  retryNotice,
-  playlists,
-  loadingPlaylists,
-  selectedPlaylistId,
-  customPlaylistId,
-  deduplicateEnabled,
-  checkingDuplicates,
-  duplicateError,
-  onResolveAll,
-  onPlaylistChange,
-  onCustomPlaylistChange,
-  onDeduplicateChange,
-  onEnterPreview,
-  onBack,
-}) {
-  const autoCount = resolveResults.filter((r) => r?.status === 'auto').length;
-  const reviewCount = resolveResults.filter((r) => r?.status === 'review').length;
-  const missingCount = resolveResults.filter((r) => r?.status === 'notfound').length;
+/** Check the extracted songs, search Spotify, choose the target playlist. */
+export default function Step2Resolve({ pipeline }) {
+  const { songs, results, searchState, pendingCount } = pipeline;
 
   return (
     <div className="step2">
-      {/* Extracted track chips collapsible accordion */}
+      <SearchProgressCard
+        state={searchState}
+        total={songs.length}
+        pendingCount={pendingCount}
+        failedCount={pipeline.failedCount}
+        retryNotice={pipeline.retryNotice}
+        error={pipeline.searchError}
+        onSearch={pipeline.search}
+        onCancel={pipeline.cancelSearch}
+      />
+
+      {results.some(Boolean) && <MatchStatusGrid results={results} />}
+
+      {searchState === 'done' && <ImportSettingsCard pipeline={pipeline} />}
+
       <ExtractedSongsPanel
         songs={songs}
-        resolveState={resolveState}
-        resolveResults={resolveResults}
-        onBack={onBack}
+        results={results}
+        busy={searchState === 'running' || pipeline.checkingDuplicates}
+        onEdit={pipeline.editSong}
+        defaultOpen={!results.some(Boolean)}
       />
-
-      {/* Spotify search progress indicator, rates limits, and controls */}
-      <SearchProgressCard
-        resolveState={resolveState}
-        batchProgress={batchProgress}
-        retryNotice={retryNotice}
-        resolveError={resolveError}
-        onResolveAll={onResolveAll}
-        isLoggedIn={isLoggedIn}
-      />
-
-      {/* Dynamic match quality metrics row (Ready, Need Review, Not Found) */}
-      {resolveState !== 'idle' && (
-        <MatchStatusGrid
-          autoCount={autoCount}
-          reviewCount={reviewCount}
-          missingCount={missingCount}
-          resolveState={resolveState}
-        />
-      )}
-
-      {/* Import options (target playlist & dups check) after resolution completes */}
-      {resolveState === 'done' && (
-        <ImportSettingsCard
-          playlists={playlists}
-          loadingPlaylists={loadingPlaylists}
-          selectedPlaylistId={selectedPlaylistId}
-          customPlaylistId={customPlaylistId}
-          deduplicateEnabled={deduplicateEnabled}
-          checkingDuplicates={checkingDuplicates}
-          duplicateError={duplicateError}
-          onPlaylistChange={onPlaylistChange}
-          onCustomPlaylistChange={onCustomPlaylistChange}
-          onDeduplicateChange={onDeduplicateChange}
-          onEnterPreview={onEnterPreview}
-        />
-      )}
-
     </div>
   );
 }

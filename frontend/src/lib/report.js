@@ -3,25 +3,17 @@
  * and run metrics. No browser or build-tool APIs, so `node --test` can load it.
  */
 
+import { trackUri } from './review.js';
+
 const CHUNK_SIZE = 100;
 
-const trackUri = (track) => track.uri || `spotify:track:${track.id}`;
-
 /**
- * Aggregate the confirmed matches, duplicate information and commit result.
+ * Combine the import plan with what Spotify accepted.
  *
- * @param {Array<object>} resolvedMatches - matches confirmed by the user
- * @param {object} duplicateInfo - { exactTrackIds, nearDuplicateTrackIds, existingTrackIds: Set }
- * @param {object} commitResult - { succeededChunks, failedChunks }
+ * @param {Array<object>} plan - from planImport()
+ * @param {{ succeededChunks: number[], failedChunks: Array<{ index, error }> }} commitResult
  */
-export function buildImportReport(resolvedMatches, duplicateInfo, commitResult) {
-  const {
-    exactTrackIds = [],
-    nearDuplicateTrackIds = {},
-    existingTrackIds = new Set(),
-  } = duplicateInfo || {};
-  const { succeededChunks = [], failedChunks = [] } = commitResult || {};
-
+export function buildImportReport(plan, { succeededChunks = [], failedChunks = [] } = {}) {
   const added = [];
   const skippedDuplicate = [];
   const notFound = [];
@@ -30,48 +22,36 @@ export function buildImportReport(resolvedMatches, duplicateInfo, commitResult) 
   // Position among the tracks actually sent to Spotify; decides the chunk.
   let committedIndex = 0;
 
-  resolvedMatches.forEach((match, i) => {
-    if (!match) return;
+  for (const { action, match, reason } of plan) {
+    const { parsedSong = {}, chosen } = match;
 
-    const rawText = match.parsedSong?.rawText || match.parsedSong?.title || `Song #${i + 1}`;
-    const skipped = (matchedWith) => skippedDuplicate.push({
-      ...(match.chosen || {}),
-      title: match.parsedSong?.title || match.chosen?.title || 'Unknown Track',
-      artist: match.parsedSong?.artist || match.chosen?.artists || match.chosen?.artist || 'Unknown Artist',
-      matchedWith,
-    });
-
-    if (match.status === 'notfound') {
-      notFound.push({ rawText });
-      return;
+    if (action === 'missing') {
+      notFound.push({
+        title: parsedSong.title,
+        artist: parsedSong.artist ?? null,
+        rawText: parsedSong.rawText || parsedSong.title || 'Unknown song',
+        reason,
+      });
+      continue;
     }
 
-    if (match.status === 'skipped') {
-      const nearTitle = match.duplicateWarning
-        ? match.duplicateWarning.replace('Already in playlist as "', '').replace(/"$/, '')
-        : nearDuplicateTrackIds[match.chosen?.id];
-      const isExact = match.isDuplicate || exactTrackIds.includes(match.chosen?.id);
-      skipped(nearTitle || (isExact ? match.chosen?.title || 'Exact duplicate' : 'Manually skipped'));
-      return;
-    }
-
-    if (!match.chosen?.id) {
-      notFound.push({ rawText });
-      return;
-    }
-
-    if (existingTrackIds.has(match.chosen.id)) {
-      skipped('Already in playlist');
-      return;
+    if (action === 'skip') {
+      skippedDuplicate.push({
+        ...chosen,
+        title: parsedSong.title || chosen?.title || 'Unknown Track',
+        artist: parsedSong.artist || chosen?.artists || chosen?.artist || 'Unknown Artist',
+        matchedWith: reason,
+      });
+      continue;
     }
 
     const chunk = Math.floor(committedIndex / CHUNK_SIZE);
     committedIndex++;
 
     const track = {
-      ...match.chosen,
-      uri: trackUri(match.chosen),
-      confidence: match.chosen.score ? Math.round(match.chosen.score.final * 100) : null,
+      ...chosen,
+      uri: trackUri(chosen),
+      confidence: chosen.score ? Math.round(chosen.score.final * 100) : null,
     };
 
     if (succeededChunks.includes(chunk)) {
@@ -80,7 +60,7 @@ export function buildImportReport(resolvedMatches, duplicateInfo, commitResult) 
       const failure = failedChunks.find((f) => f.index === chunk);
       failed.push({ ...track, chunk, error: failure?.error || 'Not written to Spotify' });
     }
-  });
+  }
 
   return {
     added,
@@ -95,6 +75,29 @@ export function buildImportReport(resolvedMatches, duplicateInfo, commitResult) 
       total: added.length + skippedDuplicate.length + notFound.length + failed.length,
     },
   };
+}
+
+const csvCell = (value) => {
+  let text = String(value ?? '');
+  // Spreadsheets run cells that start like a formula.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+/** The whole report as CSV, one row per song. */
+export function reportToCsv(report) {
+  const row = (status, item, note) => [
+    status, item.title, item.artists || item.artist, item.album,
+    item.id ? `https://open.spotify.com/track/${item.id}` : '', note,
+  ];
+  const rows = [
+    ['Status', 'Title', 'Artist', 'Album', 'Spotify link', 'Note'],
+    ...report.added.map((t) => row('Added', t, '')),
+    ...report.skippedDuplicate.map((t) => row('Skipped', t, t.matchedWith)),
+    ...report.notFound.map((t) => row('Not found', t, t.reason)),
+    ...report.failed.map((t) => row('Failed', t, t.error)),
+  ];
+  return rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
 }
 
 /** Merge the result of retrying `report.failed` back into the report. */

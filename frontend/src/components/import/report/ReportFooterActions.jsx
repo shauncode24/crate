@@ -1,10 +1,18 @@
-import React from 'react';
+import { reportToCsv } from '../../../lib/report.js';
+
+function downloadCsv(report) {
+  // The byte order mark makes Excel read the file as UTF-8.
+  const url = URL.createObjectURL(new Blob(['\uFEFF', reportToCsv(report)], { type: 'text/csv' }));
+  const link = Object.assign(document.createElement('a'), { href: url, download: 'crate-import.csv' });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 /**
  * ReportFooterActions
  * Renders retry buttons and reset flow triggers at the bottom.
  */
-export default function ReportFooterActions({ hasFailures = false, onRetry, onReset }) {
+export default function ReportFooterActions({ report, hasFailures = false, missingCount = 0, onRetry, onFixMissing, onReset }) {
   return (
     <div className="rpt-footer">
       {hasFailures && (
@@ -21,6 +29,16 @@ export default function ReportFooterActions({ hasFailures = false, onRetry, onRe
           Retry failed tracks
         </button>
       )}
+
+      {missingCount > 0 && (
+        <button type="button" className="rpt-footer__reset-btn" onClick={onFixMissing}>
+          Fix {missingCount === 1 ? 'the missing song' : `${missingCount} missing songs`}
+        </button>
+      )}
+
+      <button type="button" className="rpt-footer__reset-btn" onClick={() => downloadCsv(report)}>
+        Download as CSV
+      </button>
 
       <button 
         type="button" 

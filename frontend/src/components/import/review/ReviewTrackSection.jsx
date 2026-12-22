@@ -1,412 +1,228 @@
-import React, { useState } from 'react';
-import { formatErrorMessage } from '../../../lib/errors.js';
+import { useEffect, useRef, useState } from 'react';
+import { artistsOf, formatDuration, formatScore, isWeakScore } from '../../../lib/format.js';
+import { duplicateNoteFor } from '../../../lib/review.js';
+import ListenButton from '../../ui/ListenButton.jsx';
+import TrackThumb from '../../ui/TrackThumb.jsx';
+import CandidateOption, { DuplicateNote } from './CandidateOption.jsx';
+import ManualSearch from './ManualSearch.jsx';
 
-// Compact option thumbnail helper
-function OptionThumb({ url, className = '' }) {
-  if (!url) {
-    return <div className={`review-thumb review-thumb--placeholder ${className}`}>No Art</div>;
-  }
-  return <img src={url} alt="Cover" className={`review-thumb ${className}`} />;
-}
-
-// Convert ms to m:ss
-function ms(durationMs) {
-  if (!durationMs) return '';
-  const totalSecs = Math.floor(durationMs / 1000);
-  const m = Math.floor(totalSecs / 60);
-  const s = totalSecs % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
+const ADVANCE_DELAY_MS = 300;   // long enough to see the choice register
 
 /** One review card. Remounted per track (by key), so its state starts fresh. */
-function ReviewCard({
-  items = [],
-  activeReviewIndex = 0,
-  setActiveReviewIndex,
-  reviewState = {},
-  onSelectCandidate,
-  onSelectSkip,
-  onManualSearch,
-  exactTrackIds = [],
-  nearDuplicateTrackIds = {},
-}) {
-  const activeItem = items[activeReviewIndex];
-
-  const { match, originalIndex } = activeItem;
-  const selection = reviewState[originalIndex];
-
-  // Candidates list setup
-  const initialOptions = match.topCandidates?.length
-    ? match.topCandidates
-    : (match.allCandidates ?? []).slice(0, 3);
-
-  const [options, setOptions] = useState(initialOptions);
+function ReviewCard({ item, decision, position, total, onDecide, onAdvance, onManualSearch, exactTrackIds, nearDuplicateTrackIds }) {
+  const { match, originalIndex } = item;
+  const { parsedSong } = match;
+  const [options, setOptions] = useState(match.topCandidates ?? []);
+  const [focusedId, setFocusedId] = useState(null);
   const [manualOpen, setManualOpen] = useState(false);
-  const [manualText, setManualText] = useState('');
-  const [manualLoading, setManualLoading] = useState(false);
-  const [manualError, setManualError] = useState(null);
-  const [manualNotice, setManualNotice] = useState(null);
 
-  const isSkipSelected = Boolean(selection?.skipped);
-  const isResolved = Boolean(selection?.resolved);
+  const isSkipped = Boolean(decision?.skipped);
+  const isConfirmed = Boolean(decision?.chosen);
+  const track = decision?.chosen ?? options.find((o) => o.id === focusedId) ?? options[0];
+  const duplicateNote = duplicateNoteFor(track, exactTrackIds, nearDuplicateTrackIds);
+  // After a reload, a manually found pick is not among the suggestions.
+  const shown = decision?.chosen && !options.some((o) => o.id === decision.chosen.id)
+    ? [decision.chosen, ...options]
+    : options;
 
-  // Active track chosen or top guess
-  const activeCandidate = selection?.chosen ?? options[0];
-  const isActiveSelected = isResolved && !isSkipSelected;
-  const manualSearchEnabled = Boolean(onManualSearch);
+  const confirm = (chosen) => { onDecide(originalIndex, { chosen }); onAdvance(); };
+  const skip = () => { onDecide(originalIndex, { skipped: true }); onAdvance(); };
 
-  // Navigation handlers
-  const handlePrev = () => {
-    if (activeReviewIndex > 0) {
-      setActiveReviewIndex(activeReviewIndex - 1);
-    }
-  };
-
-  const handleNext = () => {
-    if (activeReviewIndex < items.length - 1) {
-      setActiveReviewIndex(activeReviewIndex + 1);
-    }
-  };
-
-  // Auto-advance helper
-  const triggerAutoAdvance = () => {
-    if (activeReviewIndex < items.length - 1) {
-      setTimeout(() => {
-        setActiveReviewIndex(activeReviewIndex + 1);
-      }, 300); // 300ms delay for smooth feedback transition
-    }
-  };
-
-  const handleConfirmMatch = (cand) => {
-    onSelectCandidate(originalIndex, cand);
-    triggerAutoAdvance();
-  };
-
-  const handleSkipTrack = () => {
-    onSelectSkip(originalIndex);
-    triggerAutoAdvance();
-  };
-
-  function openManual() {
-    setManualOpen((prev) => !prev);
-    if (selection?.chosen) onSelectCandidate(originalIndex, null);
-  }
-
-  async function handleManualSubmit() {
-    const text = manualText.trim();
-    if (!text || !onManualSearch) return;
-
-    setManualLoading(true);
-    setManualError(null);
-    setManualNotice(null);
-    try {
-      const result = await onManualSearch(originalIndex, text);
-      const fresh =
-        result?.status === 'auto' && result.chosen
-          ? [result.chosen]
-          : result?.topCandidates?.length
-          ? result.topCandidates
-          : (result?.allCandidates ?? []).slice(0, 3);
-
-      if (!fresh.length) {
-        setManualNotice(`No Spotify matches for "${text}".`);
-      } else {
-        setOptions(fresh);
-        setManualNotice(`${fresh.length} match${fresh.length !== 1 ? 'es' : ''} found — select one below.`);
+  // Keyboard: Enter confirm, 1-9 choose a version, S skip, F search.
+  const handleKey = useRef(null);
+  useEffect(() => {
+    handleKey.current = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+      if (e.target.closest?.('input, textarea, select, button, a')) {
+        // Let focused controls keep Enter and Space, but not the shortcuts.
+        if (e.key === 'Enter' || e.target.matches('input, textarea, select')) return;
       }
-      onSelectCandidate(originalIndex, null); // reset choice
-    } catch (err) {
-      setManualError(formatErrorMessage(err));
-    } finally {
-      setManualLoading(false);
-    }
-  }
+      if (e.key === 'Enter' && track && !isSkipped && !isConfirmed) confirm(track);
+      else if (/^[1-9]$/.test(e.key) && shown[e.key - 1] && !isSkipped) confirm(shown[e.key - 1]);
+      else if (e.key.toLowerCase() === 's' && !isSkipped) skip();
+      else if (e.key.toLowerCase() === 'f' && !isSkipped) setManualOpen(true);
+      else return;
+      e.preventDefault();
+    };
+  });
+  useEffect(() => {
+    const listener = (e) => handleKey.current(e);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
-  // Duplicate checks
-  const isExactDup = activeCandidate && exactTrackIds.includes(activeCandidate.id);
-  const nearDupWarning = activeCandidate && nearDuplicateTrackIds[activeCandidate.id];
-  const isDuplicate = isExactDup || nearDupWarning;
-  const dupTooltip = nearDupWarning ? `Matches existing track: ${nearDupWarning}` : 'Exact duplicate already in playlist';
-
-  // Resolved tally count
-  const resolvedCount = items.filter(({ originalIndex: idx }) => reviewState[idx]?.resolved).length;
+  let badge = ['pending', 'Needs choice'];
+  if (isSkipped) badge = ['skipped', 'Skipped'];
+  else if (isConfirmed) badge = ['picked', 'Resolved'];
 
   return (
-    <div className="review-wizard">
-      <div className="review-wizard__meta-row">
-        <span className="review-wizard__progress-text">
-          Track <strong>{activeReviewIndex + 1}</strong> of <strong>{items.length}</strong> needing review
-        </span>
-        <span className="review-wizard__tally">
-          ({resolvedCount} of {items.length} resolved)
-        </span>
+    <div className={`song-review-block review-wizard-card ${isConfirmed ? 'song-review-block--resolved' : ''} ${isSkipped ? 'song-review-block--skipped' : ''}`}>
+      <div className="song-review-block__header">
+        <h2 className="song-review-block__title">
+          <span className="song-review-block__asked">You asked for</span>
+          {parsedSong.title}
+          {parsedSong.artist && <span className="song-review-block__artist-header"> by {parsedSong.artist}</span>}
+        </h2>
+        <span className={`song-review-block__status-badge song-review-block__status-badge--${badge[0]}`}>{badge[1]}</span>
       </div>
 
-      <div className="review-wizard__container">
-        {/* Left Arrow Button */}
-        <button
-          type="button"
-          className="review-wizard__nav-btn review-wizard__nav-btn--left"
-          onClick={handlePrev}
-          disabled={activeReviewIndex === 0}
-          title="Previous Track (←)"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-
-        {/* Wizard Main Card */}
-        <div className={`song-review-block review-wizard-card ${isResolved ? 'song-review-block--resolved' : ''} ${isSkipSelected ? 'song-review-block--skipped' : ''}`}>
-          <div className="song-review-block__header">
-            <span className="song-review-block__title">
-              {activeReviewIndex + 1}. {match.parsedSong.title}
-              {match.parsedSong.artist && <span className="song-review-block__artist-header"> by {match.parsedSong.artist}</span>}
-            </span>
-            <div className="song-review-block__badges">
-              <span className={`song-review-block__status-badge ${isResolved ? (isSkipSelected ? 'song-review-block__status-badge--skipped' : 'song-review-block__status-badge--picked') : 'song-review-block__status-badge--pending'}`}>
-                {isResolved ? (isSkipSelected ? 'SKIPPED' : 'RESOLVED') : 'NEEDS CHOICE'}
-              </span>
-            </div>
+      <div className="song-review-block__body">
+        {isSkipped ? (
+          <div className="song-review-block__skipped-banner">
+            <span>Skipped. This song will not be imported.</span>
+            <button type="button" className="review-undo-btn" onClick={() => onDecide(originalIndex, null)}>Undo</button>
           </div>
-
-          <div className="song-review-block__body">
-            {isSkipSelected && (
-              <div className="song-review-block__skipped-banner">
-                <span className="song-review-block__skipped-message">
-                  <span className="song-review-block__skipped-icon" style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--text-muted)' }}>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-ban" viewBox="0 0 16 16">
-                      <path d="M15 8a6.97 6.97 0 0 0-1.71-4.584l-9.874 9.875A7 7 0 0 0 15 8M2.71 12.584l9.874-9.875a7 7 0 0 0-9.874 9.874ZM16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0"/>
-                    </svg>
+        ) : (
+          <>
+            {track && (
+              <div className={`review-primary-card ${isConfirmed ? 'review-primary-card--selected' : ''}`}>
+                <TrackThumb url={track.imageUrl} className="review-primary-card__thumb" />
+                <div className="review-primary-card__info">
+                  <span className="review-primary-card__title">{track.title}</span>
+                  <span className="review-primary-card__artist">{artistsOf(track)}</span>
+                  <span className="review-primary-card__album">
+                    {[track.album, track.releaseYear, formatDuration(track.durationMs)].filter(Boolean).join(' · ')}
                   </span>
-                  <span>Skipped — this track won't be imported.</span>
-                </span>
-                <button
-                  type="button"
-                  className="review-undo-btn"
-                  onClick={() => onSelectSkip(originalIndex)}
-                >
-                  Undo Skip
-                </button>
+                  {duplicateNote && <DuplicateNote>{duplicateNote}</DuplicateNote>}
+                </div>
+                <div className="review-primary-card__meta">
+                  <span className={`review-primary-card__score ${isWeakScore(track.score) ? 'review-score--weak' : ''}`} title="Match confidence">{formatScore(track.score)} match</span>
+                  {isConfirmed ? (
+                    <button type="button" className="review-undo-btn" onClick={() => { setFocusedId(track.id); onDecide(originalIndex, null); }}>Undo</button>
+                  ) : (
+                    <button type="button" className="review-primary-card__confirm-btn" onClick={() => confirm(track)}>
+                      Confirm Match
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
-            <div className={`song-review-block__contents ${isSkipSelected ? 'song-review-block__contents--skipped' : ''}`}>
-              {/* Prominent Primary Candidate Card */}
-              {activeCandidate && (
-                <div
-                  className={`review-primary-card ${isActiveSelected ? 'review-primary-card--selected' : ''}`}
-                  onClick={() => !isActiveSelected && !isSkipSelected && handleConfirmMatch(activeCandidate)}
-                  title={!isActiveSelected && !isSkipSelected ? "Click to confirm match" : ""}
-                  style={{ cursor: !isActiveSelected && !isSkipSelected ? 'pointer' : 'default' }}
-                >
-                  <OptionThumb url={activeCandidate.imageUrl} className="review-primary-card__thumb" />
-                  <div className="review-primary-card__info">
-                    <span className="review-primary-card__title">
-                      {activeCandidate.title}
-                      {isDuplicate && (
-                        <span className="review-duplicate-badge" title={dupTooltip}>
-                          Duplicate
-                        </span>
-                      )}
-                    </span>
-                    <span className="review-primary-card__artist">
-                      {activeCandidate.artists || activeCandidate.artist || 'Unknown Artist'}
-                    </span>
-                    {activeCandidate.album && (
-                      <span className="review-primary-card__album">
-                        {activeCandidate.album} · {ms(activeCandidate.durationMs)}
-                      </span>
-                    )}
-                    {nearDupWarning && (
-                      <span className="review-primary-card__dup-note" style={{ color: 'var(--warning)', fontSize: '11.5px', fontWeight: '600', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" className="bi bi-exclamation-triangle-fill" viewBox="0 0 16 16" style={{ flexShrink: 0, marginTop: '0px' }}>
-                          <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
-                        </svg>
-                        Note: Already in playlist as "{nearDupWarning}"
-                      </span>
-                    )}
-                    {isExactDup && (
-                      <span className="review-primary-card__dup-note" style={{ color: 'var(--danger)', fontSize: '11.5px', fontWeight: '600', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" className="bi bi-exclamation-triangle-fill" viewBox="0 0 16 16" style={{ flexShrink: 0, marginTop: '0px' }}>
-                          <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
-                        </svg>
-                        Note: Exact duplicate already in playlist
-                      </span>
-                    )}
-                  </div>
+            <ListenButton track={track} />
 
-                  <div className="review-primary-card__meta" onClick={(e) => e.stopPropagation()}>
-                    <span className="review-primary-card__score" title="Match confidence score">
-                      {Math.round((activeCandidate.score?.final ?? 0) * 100)}% Match
-                    </span>
-                    {!isActiveSelected ? (
-                      <button
-                        type="button"
-                        className="review-primary-card__confirm-btn"
-                        onClick={() => handleConfirmMatch(activeCandidate)}
-                        disabled={isSkipSelected}
-                      >
-                        Confirm Match
-                      </button>
-                    ) : (
-                      <span className="review-primary-card__confirmed-badge">✓ Active Match</span>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Alternatives Chips Section */}
-              {options.length > 1 && !isSkipSelected && (
-                <div className="review-swatches-section">
-                  <span className="review-swatches-label">Alternatives:</span>
-                  <div className="review-swatches-list">
-                    {options.map((c) => {
-                      const isSelected = activeCandidate?.id === c.id;
-                      const isSwatchExactDup = exactTrackIds.includes(c.id);
-                      const swatchNearDupWarning = nearDuplicateTrackIds[c.id];
-                      const isSwatchDuplicate = isSwatchExactDup || swatchNearDupWarning;
-
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          className={`review-swatch ${isSelected ? 'review-swatch--active' : ''}`}
-                          title={`${c.title} - ${c.artists || c.artist || ''} (${c.album || ''})`}
-                          onClick={() => onSelectCandidate(originalIndex, c)}
-                          disabled={isSkipSelected}
-                        >
-                          <OptionThumb url={c.imageUrl} className="review-swatch__thumb" />
-                          <div className="review-swatch__info">
-                            <span className="review-swatch__title">
-                              {c.title}
-                              {isSwatchDuplicate && <span className="review-swatch__dup-dot" title="Duplicate warning" />}
-                            </span>
-                            <span className="review-swatch__artist">{c.artists || c.artist}</span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Actions row */}
-              <div className="song-review-block__actions-row">
-                <button
-                  type="button"
-                  className={`review-action-btn ${manualOpen ? 'review-action-btn--active' : ''}`}
-                  onClick={openManual}
-                  disabled={isSkipSelected}
-                >
-                  Search manually
-                </button>
-                <button
-                  type="button"
-                  className="review-action-btn review-action-btn--danger"
-                  onClick={handleSkipTrack}
-                  disabled={isSkipSelected}
-                >
-                  Skip track
-                </button>
-              </div>
-
-              {/* Manual Search Input */}
-              {manualOpen && (
-                <div className="review-manual-search-box">
-                  <div className="review-manual-search-box__row">
-                    <input
-                      type="text"
-                      className="review-manual-input"
-                      placeholder='Corrected title or artist, e.g. "Bohemian Rhapsody"'
-                      value={manualText}
-                      onChange={(e) => setManualText(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleManualSubmit()}
-                      disabled={!manualSearchEnabled || manualLoading || isSkipSelected}
+            {shown.length > 1 && (
+              <div className="review-swatches-section">
+                <span className="review-swatches-label">Other versions</span>
+                <div className="review-alternates-list">
+                  {shown.filter((c) => c.id !== track?.id).map((c) => (
+                    <CandidateOption
+                      key={c.id}
+                      candidate={c}
+                      isSelected={false}
+                      duplicateNote={duplicateNoteFor(c, exactTrackIds, nearDuplicateTrackIds)}
+                      // Bring it up first, so that it can be heard before confirming.
+                      onSelect={() => { setFocusedId(c.id); if (isConfirmed) onDecide(originalIndex, null); }}
                     />
-                    <button
-                      type="button"
-                      className="review-manual-btn"
-                      onClick={handleManualSubmit}
-                      disabled={!manualSearchEnabled || manualLoading || !manualText.trim() || isSkipSelected}
-                    >
-                      {manualLoading ? 'Searching...' : 'Search'}
-                    </button>
-                  </div>
-                  {!manualSearchEnabled && <p className="review-manual-error">Manual search is not supported in this environment.</p>}
-                  {manualError && <p className="review-manual-error">{manualError}</p>}
-                  {manualNotice && <p className="review-manual-notice">{manualNotice}</p>}
+                  ))}
                 </div>
-              )}
+              </div>
+            )}
+
+            <div className="song-review-block__actions-row">
+              <button
+                type="button"
+                className={`review-action-btn ${manualOpen ? 'review-action-btn--active' : ''}`}
+                aria-expanded={manualOpen}
+                onClick={() => setManualOpen(!manualOpen)}
+              >
+                Search manually
+              </button>
+              <button type="button" className="review-action-btn review-action-btn--danger" onClick={skip}>Skip song</button>
             </div>
-          </div>
-        </div>
 
-        {/* Right Arrow Button */}
-        <button
-          type="button"
-          className="review-wizard__nav-btn review-wizard__nav-btn--right"
-          onClick={handleNext}
-          disabled={activeReviewIndex === items.length - 1}
-          title="Next Track (→)"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
+            {manualOpen && (
+              <ManualSearch
+                label={`Search Spotify for ${parsedSong.title}`}
+                initialText={[parsedSong.title, parsedSong.artist].filter(Boolean).join(' ')}
+                autoFocus
+                onSearch={onManualSearch}
+                onResults={(tracks) => {
+                  setOptions(tracks.slice(0, 5));
+                  setFocusedId(tracks[0].id);
+                  setManualOpen(false);
+                  onDecide(originalIndex, null);
+                }}
+              />
+            )}
+          </>
+        )}
       </div>
-
-      {/* Mobile Navigation Controls */}
-      <div className="review-wizard__mobile-nav">
-        <button
-          type="button"
-          className="review-wizard__mobile-nav-btn"
-          onClick={handlePrev}
-          disabled={activeReviewIndex === 0}
-        >
-          ← Prev
-        </button>
-        <span className="review-wizard__mobile-nav-text">
-          Track <strong>{activeReviewIndex + 1}</strong> of <strong>{items.length}</strong>
-        </span>
-        <button
-          type="button"
-          className="review-wizard__mobile-nav-btn"
-          onClick={handleNext}
-          disabled={activeReviewIndex === items.length - 1}
-        >
-          Next →
-        </button>
-      </div>
+      <span className="visually-hidden" role="status">Song {position + 1} of {total}: {badge[1]}</span>
     </div>
   );
 }
 
-/**
- * ReviewTrackSection
- * One-at-a-time wizard interface allowing the user to select matches
- * or search manually. Flanked by absolute arrows.
- */
-export default function ReviewTrackSection(props) {
-  const activeItem = props.items?.[props.activeReviewIndex ?? 0];
+const ARROWS = { left: '15 18 9 12 15 6', right: '9 18 15 12 9 6' };
 
-  // If there are no tracks needing review, render a success screen
-  if (!activeItem) {
-    return (
-      <div className="review-wizard-empty">
-        <span className="review-wizard-empty__icon" style={{ color: 'var(--brand)', display: 'inline-flex', marginBottom: '8px' }}>
-          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" className="bi bi-check-circle" viewBox="0 0 16 16">
-            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
-            <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>
-          </svg>
+/** Steps through the songs that need a choice, one at a time. */
+export default function ReviewTrackSection({ items, activeReviewIndex, setActiveReviewIndex, reviewState, ...shared }) {
+  const item = items[activeReviewIndex];
+  const resolvedCount = items.filter(({ originalIndex }) => reviewState[originalIndex]).length;
+  const advanceTimer = useRef(null);
+  useEffect(() => () => clearTimeout(advanceTimer.current), []);
+
+  const go = (step) => {
+    clearTimeout(advanceTimer.current);
+    setActiveReviewIndex(Math.min(Math.max(activeReviewIndex + step, 0), items.length - 1));
+  };
+  /** Move to the next open song, wrapping around; stay if this was the last. */
+  const advance = () => {
+    clearTimeout(advanceTimer.current);
+    const order = [...items.keys()].map((i) => (activeReviewIndex + 1 + i) % items.length);
+    const next = order.find((i) => i !== activeReviewIndex && !reviewState[items[i].originalIndex]);
+    if (next !== undefined) advanceTimer.current = setTimeout(() => setActiveReviewIndex(next), ADVANCE_DELAY_MS);
+  };
+
+  const goRef = useRef(go);
+  useEffect(() => { goRef.current = go; });
+  useEffect(() => {
+    const listener = (e) => {
+      if (e.target.closest?.('input, textarea, select') || document.querySelector('dialog[open]')) return;
+      if (e.key === 'ArrowLeft') goRef.current(-1);
+      if (e.key === 'ArrowRight') goRef.current(1);
+    };
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
+
+  const isFirst = activeReviewIndex === 0;
+  const isLast = activeReviewIndex === items.length - 1;
+
+  return (
+    <section className="review-wizard" aria-label="Songs that need a choice">
+      <div className="review-wizard__meta-row">
+        <span className="review-wizard__progress-text">
+          Song <strong>{activeReviewIndex + 1}</strong> of <strong>{items.length}</strong> to check
         </span>
-        <h3 className="review-wizard-empty__title">All Caught Up!</h3>
-        <p className="review-wizard-empty__subtitle">
-          All ambiguous Spotify matches have been resolved. You can now confirm the import.
-        </p>
+        <span className="review-wizard__tally">{resolvedCount} of {items.length} resolved</span>
       </div>
-    );
-  }
 
-  return <ReviewCard key={activeItem.originalIndex} {...props} />;
+      <div className="review-wizard__container">
+        {[['left', -1, isFirst, 'Previous song'], ['right', 1, isLast, 'Next song']].map(([side, step, disabled, label]) => (
+          <button key={side} type="button" className={`review-wizard__nav-btn review-wizard__nav-btn--${side}`} onClick={() => go(step)} disabled={disabled} aria-label={label}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><polyline points={ARROWS[side]} /></svg>
+          </button>
+        ))}
+        <ReviewCard
+          key={item.originalIndex}
+          item={item}
+          decision={reviewState[item.originalIndex]}
+          position={activeReviewIndex}
+          total={items.length}
+          onAdvance={advance}
+          {...shared}
+        />
+      </div>
+
+      <div className="review-wizard__mobile-nav">
+        <button type="button" className="review-wizard__mobile-nav-btn" onClick={() => go(-1)} disabled={isFirst}>← Prev</button>
+        <span className="review-wizard__mobile-nav-text">{activeReviewIndex + 1} / {items.length}</span>
+        <button type="button" className="review-wizard__mobile-nav-btn" onClick={() => go(1)} disabled={isLast}>Next →</button>
+      </div>
+
+      <p className="review-shortcuts">
+        <kbd>Enter</kbd> confirm <kbd>1</kbd> <kbd>2</kbd> … pick a version <kbd>S</kbd> skip <kbd>F</kbd> search <kbd>←</kbd> <kbd>→</kbd> move
+      </p>
+    </section>
+  );
 }

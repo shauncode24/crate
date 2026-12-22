@@ -6,9 +6,6 @@
  */
 import { backendError } from '../lib/apiError.js';
 
-export { commitToPlaylist } from './spotifyApi.js';
-export { buildImportReport, summarizeRun } from '../lib/report.js';
-
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000';
 
 /**
@@ -68,11 +65,14 @@ export async function clearCache() {
  * @param {Array<{title, artist, rawText}>} songs
  * @param {string} spotifyAccessToken
  * @param {(event: object) => void} onEvent
- * @param {number|null} simulate429At — TODO(phase-8-cleanup): dev-only fault injection
+ * @param {object} [options]
+ * @param {AbortSignal} [options.signal] — cancels the search
+ * @param {number|null} [options.simulate429At] — TODO(phase-8-cleanup): dev-only fault injection
  */
-export async function resolveSongsStream(songs, spotifyAccessToken, onEvent, simulate429At = null) {
+export async function resolveSongsStream(songs, spotifyAccessToken, onEvent, { signal, simulate429At = null } = {}) {
   const res = await fetch(`${API_BASE}/api/resolve/stream`, {
     method: 'POST',
+    signal,
     headers: {
       'Content-Type':  'application/json',
       'Authorization': `Bearer ${spotifyAccessToken}`,
@@ -105,4 +105,29 @@ export async function resolveSongsStream(songs, spotifyAccessToken, onEvent, sim
     }
   }
   if (buffer.trim()) onEvent(JSON.parse(buffer.trim()));
+}
+
+/** Only what the duplicate check reads: full candidates would be megabytes. */
+const slimTrack = (t) => t && { id: t.id, title: t.title, artist: t.artist, artists: t.artists };
+
+/**
+ * Find matches that are already in the playlist or repeated in the list.
+ *
+ * @param {ResolvedMatch[]} matches
+ * @param {Array<{ id, title, artist }>} existingTracks — [] for a new playlist
+ */
+export async function checkDuplicates(matches, existingTracks, spotifyAccessToken) {
+  const resolvedMatches = matches.map((m) => ({
+    status: m.status,
+    chosen: slimTrack(m.chosen),
+    topCandidates: (m.topCandidates ?? []).map(slimTrack),
+    allCandidates: (m.allCandidates ?? []).map(slimTrack),
+  }));
+  const res = await fetch(`${API_BASE}/api/resolve/check-duplicates`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${spotifyAccessToken}` },
+    body: JSON.stringify({ resolvedMatches, existingTracks }),
+  });
+  if (!res.ok) throw await backendError(res);
+  return res.json();
 }

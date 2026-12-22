@@ -2,51 +2,20 @@ import DryRunPreview from '../dryRunPreview.jsx';
 import PlaylistNamingCard from './review/PlaylistNamingCard.jsx';
 import './Step3Preview.css';
 
-/**
- * Step3Preview — dry-run preview + AI naming panel.
- */
-export default function Step3Preview({
-  pendingMatches,
-  resolveResults,
-  selectedPlaylistId,
-  playlistName,
-  suggestedName,
-  suggestedDesc,
-  exactTrackIds,
-  nearDuplicateTrackIds,
-  onManualSearch,
-  onConfirmAll,
-  onFinalizeImport,
-  setSuggestedName,
-  setSuggestedDesc,
-  setPendingMatches,
-}) {
-  if (pendingMatches) {
-    return (
-      <PlaylistNamingCard
-        suggestedName={suggestedName}
-        suggestedDesc={suggestedDesc}
-        selectedPlaylistId={selectedPlaylistId}
-        onNameChange={setSuggestedName}
-        onDescChange={setSuggestedDesc}
-        onBack={() => setPendingMatches(null)}
-        onFinalize={() => {
-          onFinalizeImport(pendingMatches);
-          setPendingMatches(null);
-        }}
-      />
-    );
-  }
-
+/** Review the matches, then name the playlist (or confirm the existing one). */
+export default function Step3Preview({ pipeline }) {
+  if (!pipeline.naming) return <DryRunPreview pipeline={pipeline} />;
 
   return (
-    <DryRunPreview
-      resolvedMatches={resolveResults}
-      onConfirm={onConfirmAll}
-      onManualSearch={onManualSearch}
-      exactTrackIds={exactTrackIds}
-      nearDuplicateTrackIds={nearDuplicateTrackIds}
-      playlistName={playlistName}
+    <PlaylistNamingCard
+      suggestedName={pipeline.suggestedName}
+      suggestedDesc={pipeline.suggestedDesc}
+      existingName={pipeline.playlistId ? pipeline.playlistName : null}
+      trackCount={pipeline.plan.filter((p) => p.action === 'add').length}
+      onNameChange={(suggestedName) => pipeline.patch({ suggestedName })}
+      onDescChange={(suggestedDesc) => pipeline.patch({ suggestedDesc })}
+      onBack={() => pipeline.patch({ naming: false })}
+      onFinalize={pipeline.commit}
     />
   );
 }

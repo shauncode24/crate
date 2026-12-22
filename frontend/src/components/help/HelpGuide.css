@@ -215,7 +215,7 @@ html[data-theme='dark'] .help-step {
 }
 
 .help-step:hover .help-step-icon {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .help-step-text {

@@ -1,0 +1,201 @@
+/* review.css — additions to dryRunPreview.css for the review screen */
+
+/* One clear question per card: what was asked for, then the suggestion. */
+.song-review-block__header {
+  height: auto;
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+.song-review-block__title {
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.song-review-block__asked {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.song-review-block__status-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.song-review-block__body { min-height: 0; }
+
+.review-primary-card {
+  height: auto;
+  min-height: 100px;
+}
+
+.review-primary-card__title,
+.review-option-card__title,
+.auto-track-item__title { min-width: 0; }
+
+.review-dup-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--warning-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.review-dup-note svg { flex-shrink: 0; }
+
+.review-option-card { text-align: left; }
+
+.review-swatches-label { letter-spacing: 0; text-transform: none; }
+
+.review-shortcuts {
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.review-shortcuts kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 10px;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  font: 11px/1.5 var(--sans);
+}
+
+.review-shortcuts kbd + kbd,
+.review-shortcuts kbd:first-child { margin-left: 0; }
+
+@media (hover: none), (max-width: 700px) {
+  .review-shortcuts { display: none; }
+}
+
+/* Lists used to be divs. */
+.auto-tracks-list,
+.missing-tracks__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.collapsible-section__header {
+  width: 100%;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+.auto-track-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
+.auto-track-item--skipped { opacity: 1; }
+.auto-track-item--skipped .review-thumb { opacity: 0.4; }
+.auto-track-item--skipped .auto-track-item__title { color: var(--text-muted); }
+
+.auto-track-item__badge { font-size: 11px; }
+
+.auto-track-item__badge--skipped {
+  background: var(--border);
+  color: var(--text);
+}
+
+.auto-track-item__action-btn,
+.auto-track-item__info-btn { min-height: 32px; }
+
+/* Songs that were not found */
+.missing-tracks {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+}
+
+.missing-tracks__title { font-size: 15px; }
+
+.missing-tracks__hint {
+  margin: 2px 0 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.missing-track { border-top: 1px solid var(--border); }
+
+.missing-track__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+
+.missing-track__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.missing-track__title {
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.missing-track__sub {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.missing-track__finder {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+.drp-score-note {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.drp { padding-bottom: 32px; }
+
+@media (max-width: 768px) {
+  .collapsible-section__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+  }
+
+  .collapsible-section__title-group {
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px 10px;
+  }
+
+  .collapsible-section__edit-btn {
+    width: auto;
+    padding: 0;
+    border: none;
+  }
+}
+
+.review-primary-card__score.review-score--weak,
+.review-option-card__score.review-score--weak {
+  color: var(--warning-ink);
+  background: rgba(245, 155, 35, 0.12);
+}

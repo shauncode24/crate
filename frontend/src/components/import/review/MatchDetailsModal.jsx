@@ -1,12 +1,9 @@
-import React from 'react';
+import { artistsOf, formatDuration } from '../../../lib/format.js';
+import ListenButton from '../../ui/ListenButton.jsx';
+import Modal from '../../ui/Modal.jsx';
+import TrackThumb from '../../ui/TrackThumb.jsx';
 
-// Duration formatter helper
-function ms(durationMs) {
-  if (!durationMs) return '';
-  const m = Math.floor(durationMs / 60000);
-  const s = String(Math.floor((durationMs % 60000) / 1000)).padStart(2, '0');
-  return `${m}:${s}`;
-}
+const percent = (value) => `${Math.round((value ?? 0) * 100)}%`;
 
 /**
  * MatchDetailsModal
@@ -16,13 +13,13 @@ export default function MatchDetailsModal({ match, track, onClose }) {
   if (!match || !track) return null;
 
   return (
-    <div className="drp-modal-overlay" onClick={onClose}>
-      <div className="drp-modal-card drp-info-modal" onClick={(e) => e.stopPropagation()}>
+    <Modal label="Track match details" overlayClass="drp-modal-overlay" cardClass="drp-modal-card drp-info-modal" onClose={onClose}>
         <div className="drp-modal-header">
           <h3 className="drp-modal-title">Track Match Details</h3>
           <button
             type="button"
             className="drp-modal-close-btn"
+            aria-label="Close"
             onClick={onClose}
           >
             &times;
@@ -32,20 +29,18 @@ export default function MatchDetailsModal({ match, track, onClose }) {
         <div className="drp-modal-body drp-info-modal__body">
           {/* Song image and core info */}
           <div className="drp-info-modal__hero">
-            <img
-              src={track.imageUrl || 'https://via.placeholder.com/150'}
-              className="drp-info-modal__img"
-              alt="Album cover"
-            />
+            <TrackThumb url={track.imageUrl} className="drp-info-modal__img" />
             <div className="drp-info-modal__hero-details">
               <h4 className="drp-info-modal__song-title">
                 {track.title}
                 {track.explicit && <span className="drp-info-modal__explicit-badge">EXPLICIT</span>}
               </h4>
-              <p className="drp-info-modal__song-artist">by {track.artists || track.artist || 'Unknown Artist'}</p>
+              <p className="drp-info-modal__song-artist">by {artistsOf(track)}</p>
               <p className="drp-info-modal__song-album">Album: {track.album || 'Unknown'}</p>
             </div>
           </div>
+
+          <ListenButton track={track} />
 
           {/* Metadata Comparison table */}
           <div className="drp-info-modal__section">
@@ -64,7 +59,7 @@ export default function MatchDetailsModal({ match, track, onClose }) {
               <div className="drp-compare-row">
                 <span className="drp-compare-label">Artist</span>
                 <span className="drp-compare-val drp-compare-val--query">{match.parsedSong.artist || '—'}</span>
-                <span className="drp-compare-val drp-compare-val--match">{track.artists || track.artist || 'Unknown'}</span>
+                <span className="drp-compare-val drp-compare-val--match">{artistsOf(track)}</span>
               </div>
             </div>
           </div>
@@ -79,51 +74,32 @@ export default function MatchDetailsModal({ match, track, onClose }) {
                 <span className="drp-score-final-val">{Math.round((track.score?.final ?? 0) * 100)}%</span>
               </div>
               
-              {/* Progress bars */}
               <div className="drp-score-bars">
-                <div className="drp-score-bar-item">
-                  <div className="drp-score-bar-labels">
-                    <span>Title Similarity (60% weight)</span>
-                    <span>{Math.round((track.score?.title ?? 0) * 100)}%</span>
+                {[
+                  ['Title', track.score?.title, 'title'],
+                  // Without an artist in the list there is nothing to compare.
+                  ...(match.parsedSong.artist ? [['Artist', track.score?.artist, 'artist']] : []),
+                  ['Spotify ranking', track.score?.rank, 'pop'],
+                ].map(([label, value, modifier]) => (
+                  <div key={label} className="drp-score-bar-item">
+                    <div className="drp-score-bar-labels">
+                      <span>{label}</span>
+                      <span>{percent(value)}</span>
+                    </div>
+                    <div className="drp-score-bar-track">
+                      <div className={`drp-score-bar-fill drp-score-bar-fill--${modifier}`} style={{ width: percent(value) }} />
+                    </div>
                   </div>
-                  <div className="drp-score-bar-track">
-                    <div
-                      className="drp-score-bar-fill drp-score-bar-fill--title"
-                      style={{ width: `${(track.score?.title ?? 0) * 100}%` }}
-                    />
-                  </div>
-                </div>
+                ))}
 
-                <div className="drp-score-bar-item">
-                  <div className="drp-score-bar-labels">
-                    <span>Artist Similarity (20% weight)</span>
-                    <span>{Math.round((track.score?.artist ?? 0) * 100)}%</span>
-                  </div>
-                  <div className="drp-score-bar-track">
-                    <div
-                      className="drp-score-bar-fill drp-score-bar-fill--artist"
-                      style={{ width: `${(track.score?.artist ?? 0) * 100}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="drp-score-bar-item">
-                  <div className="drp-score-bar-labels">
-                    <span>Popularity Weight (20% weight)</span>
-                    <span>{Math.round((track.score?.popularity ?? 0) * 100)}%</span>
-                  </div>
-                  <div className="drp-score-bar-track">
-                    <div
-                      className="drp-score-bar-fill drp-score-bar-fill--pop"
-                      style={{ width: `${(track.score?.popularity ?? 0) * 100}%` }}
-                    />
-                  </div>
-                </div>
+                {track.score?.swapped && (
+                  <p className="drp-score-note">Matched after reading your text as "Artist - Title".</p>
+                )}
 
                 {track.score?.modifierFactor !== undefined && track.score.modifierFactor < 1 && (
                   <div className="drp-score-bar-item">
                     <div className="drp-score-bar-labels">
-                      <span style={{ color: 'var(--danger)' }}>Modifier penalty factor</span>
+                      <span style={{ color: 'var(--danger)' }}>Different version than asked for</span>
                       <span style={{ color: 'var(--danger)' }}>×{track.score.modifierFactor}</span>
                     </div>
                   </div>
@@ -142,24 +118,12 @@ export default function MatchDetailsModal({ match, track, onClose }) {
               </div>
               <div className="drp-metadata-item">
                 <span className="drp-metadata-lbl">Duration</span>
-                <span className="drp-metadata-val">{ms(track.durationMs)}</span>
+                <span className="drp-metadata-val">{formatDuration(track.durationMs)}</span>
               </div>
               {track.releaseYear && (
                 <div className="drp-metadata-item">
                   <span className="drp-metadata-lbl">Release Year</span>
                   <span className="drp-metadata-val">{track.releaseYear}</span>
-                </div>
-              )}
-              {track.popularity !== undefined && (
-                <div className="drp-metadata-item">
-                  <span className="drp-metadata-lbl">Popularity index</span>
-                  <span className="drp-metadata-val">{track.popularity} / 100</span>
-                </div>
-              )}
-              {track.isrc && (
-                <div className="drp-metadata-item">
-                  <span className="drp-metadata-lbl">ISRC Code</span>
-                  <span className="drp-metadata-val code-style">{track.isrc}</span>
                 </div>
               )}
             </div>
@@ -188,7 +152,6 @@ export default function MatchDetailsModal({ match, track, onClose }) {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

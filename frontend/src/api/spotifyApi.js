@@ -60,6 +60,9 @@ export function parsePlaylistId(input = '') {
   return /^[A-Za-z0-9]+$/.test(value) ? value : '';
 }
 
+/** The logged-in user's profile. */
+export const fetchProfile = () => spotifyFetch('/me');
+
 /** Every playlist the current user can add to (owned or collaborative). */
 export async function listWritablePlaylists() {
   const me = await spotifyFetch('/me');
@@ -90,8 +93,8 @@ export async function fetchPlaylistTracks(playlistId) {
   return tracks;
 }
 
-export async function createPlaylist(name, description) {
-  const playlist = await spotifyFetch('/me/playlists', jsonPost({ name, description, public: false }));
+export async function createPlaylist(name, description, isPublic = false) {
+  const playlist = await spotifyFetch('/me/playlists', jsonPost({ name, description, public: isPublic }));
   return playlist.id;
 }
 

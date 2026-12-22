@@ -6,122 +6,43 @@ import Step3Preview   from '../components/import/Step3Preview.jsx';
 import Step4Report    from '../components/import/Step4Report.jsx';
 import { useImportPipeline } from '../components/import/useImportPipeline.js';
 
-import '../components/importPipeline.css';
-
-export default function ImportPage({ isLoggedIn, profile, onLogout }) {
-  const {
-    songs,
-    suggestedName,
-    suggestedDesc,
-    resolveState,
-    resolveError,
-    resolveResults,
-    batchProgress,
-    retryNotice,
-    playlists,
-    selectedPlaylistId,
-    customPlaylistId,
-    loadingPlaylists,
-    deduplicateEnabled,
-    checkingDuplicates,
-    duplicateError,
-    pendingMatches,
-    exactTrackIds,
-    nearDuplicateTrackIds,
-    importReport,
-    commitState,
-    runMetrics,
-    activeStep,
-    doneSteps,
-    resolvedPlaylistId,
-
-    setSelectedPlaylistId,
-    setCustomPlaylistId,
-    setDeduplicateEnabled,
-    setSuggestedName,
-    setSuggestedDesc,
-    setPendingMatches,
-
-    handleExtracted,
-    handleResolveAll,
-    handleManualSearch,
-    enterPreview,
-    handleConfirm,
-    handleRetryFailed,
-    resetToInput,
-  } = useImportPipeline({ isLoggedIn });
+export default function ImportPage({ profile, profileError, onLogout }) {
+  const pipeline = useImportPipeline();
+  const { activeStep } = pipeline;
 
   return (
     <div className="import-page">
       <TopNav displayName={profile?.display_name} onLogout={onLogout} />
 
-      <div className="import-page__inner">
-        <StepBreadcrumb current={activeStep} done={doneSteps} onReset={resetToInput} />
-
-        {activeStep === 'input' && (
-          <Step1Input onExtracted={handleExtracted} />
+      <main className="import-page__inner">
+        {profileError && (
+          <p className="page-notice page-notice--danger" role="alert">
+            Could not load your Spotify profile: {profileError}
+          </p>
         )}
 
-        {activeStep === 'resolve' && (
-          <Step2Resolve
-            songs={songs}
-            isLoggedIn={isLoggedIn}
-            resolveState={resolveState}
-            resolveError={resolveError}
-            resolveResults={resolveResults}
-            batchProgress={batchProgress}
-            retryNotice={retryNotice}
-            playlists={playlists}
-            loadingPlaylists={loadingPlaylists}
-            selectedPlaylistId={selectedPlaylistId}
-            customPlaylistId={customPlaylistId}
-            deduplicateEnabled={deduplicateEnabled}
-            checkingDuplicates={checkingDuplicates}
-            duplicateError={duplicateError}
-            onResolveAll={handleResolveAll}
-            onPlaylistChange={setSelectedPlaylistId}
-            onCustomPlaylistChange={setCustomPlaylistId}
-            onDeduplicateChange={setDeduplicateEnabled}
-            onEnterPreview={enterPreview}
-            onBack={resetToInput}
-          />
+        <StepBreadcrumb
+          current={activeStep}
+          canOpen={pipeline.canOpen}
+          onOpen={pipeline.goTo}
+          onReset={pipeline.reset}
+        />
+
+        {pipeline.notice && (
+          <p className="page-notice" role="status">
+            <span>{pipeline.notice}</span>
+            <button type="button" className="page-notice__close" aria-label="Dismiss" onClick={() => pipeline.patch({ notice: null })}>
+              &times;
+            </button>
+          </p>
         )}
 
-        {activeStep === 'preview' && (
-          <Step3Preview
-            pendingMatches={pendingMatches}
-            resolveResults={resolveResults}
-            selectedPlaylistId={resolvedPlaylistId}
-            playlistName={
-              playlists.find((p) => p.id === resolvedPlaylistId)?.name ||
-              (selectedPlaylistId === 'custom'
-                ? 'Custom Playlist'
-                : (suggestedName?.trim() || 'Untitled Playlist'))
-            }
-            suggestedName={suggestedName}
-            suggestedDesc={suggestedDesc}
-            exactTrackIds={exactTrackIds}
-            nearDuplicateTrackIds={nearDuplicateTrackIds}
-            onManualSearch={handleManualSearch}
-            onConfirmAll={matches => setPendingMatches(matches)}
-            onFinalizeImport={handleConfirm}
-            setSuggestedName={setSuggestedName}
-            setSuggestedDesc={setSuggestedDesc}
-            setPendingMatches={setPendingMatches}
-          />
-        )}
-
-        {activeStep === 'report' && (
-          <Step4Report
-            commitState={commitState}
-            report={importReport}
-            runMetrics={runMetrics}
-            playlistId={resolvedPlaylistId}
-            onRetry={handleRetryFailed}
-            onReset={resetToInput}
-          />
-        )}
-      </div>
+        {/* Wait for the saved session, so the input step does not flash. */}
+        {pipeline.ready && activeStep === 'input' && <Step1Input pipeline={pipeline} />}
+        {activeStep === 'resolve' && <Step2Resolve pipeline={pipeline} />}
+        {activeStep === 'preview' && <Step3Preview pipeline={pipeline} />}
+        {activeStep === 'report' && <Step4Report pipeline={pipeline} />}
+      </main>
     </div>
   );
 }

@@ -140,7 +140,7 @@ html[data-theme='dark'] .step3-naming__input:focus {
   border-radius: var(--radius-full);
   border: none;
   background: var(--brand);
-  color: #ffffff;
+  color: var(--brand-text);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;

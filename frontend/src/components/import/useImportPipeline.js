@@ -1,6 +1,6 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { getValidAccessToken } from '../../auth/spotifyAuth.js';
-import { resolveSongsStream, resolveSongs } from '../../api/resolveApi.js';
+import { checkDuplicates, resolveSongs, resolveSongsStream } from '../../api/resolveApi.js';
 import {
   commitToPlaylist,
   createPlaylist,
@@ -8,325 +8,417 @@ import {
   listWritablePlaylists,
   parsePlaylistId,
 } from '../../api/spotifyApi.js';
-import { applyRetryResult, assignRawText, buildImportReport, summarizeRun } from '../../lib/report.js';
-import { backendError } from '../../lib/apiError.js';
 import { formatErrorMessage } from '../../lib/errors.js';
+import { addToHistory } from '../../lib/history.js';
+import { applyRetryResult, assignRawText, buildImportReport } from '../../lib/report.js';
+import { applyDuplicates, applyReview, pendingIndexes, planImport, urisToAdd } from '../../lib/review.js';
+import { clearSession, loadSession, saveSession } from '../../lib/session.js';
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000';
 const RESOLVE_BATCH_SIZE = 100;   // backend limit per request
 
-export function useImportPipeline({ isLoggedIn }) {
-  // ── Step 1: extracted songs ───────────────────────────────────────────────
-  const [songs, setSongs] = useState([]);
-  const [suggestedName, setSuggestedName] = useState('');
-  const [suggestedDesc, setSuggestedDesc] = useState('');
+/** Everything that survives a reload. */
+const EMPTY = {
+  activeStep: 'input',            // input | resolve | preview | report
+  rawInput: '',
+  songs: [],
+  notice: null,
+  suggestedName: '',
+  suggestedDesc: '',
+  isPublic: false,
+  results: [],                    // aligned with songs; undefined = not searched yet
+  selectedPlaylistId: '',         // '' = create new, 'custom' = customPlaylistId
+  customPlaylistId: '',
+  deduplicate: true,
+  reviewState: {},                // see lib/review.js
+  exactTrackIds: [],
+  nearDuplicateTrackIds: {},
+  existingTrackIds: [],
+  naming: false,                  // second half of the preview step
+  committing: false,
+  report: null,
+};
 
-  // ── Step 2: resolution ────────────────────────────────────────────────────
-  const [resolveState, setResolveState] = useState('idle');
-  const [resolveError, setResolveError] = useState(null);
-  const [resolveResults, setResolveResults] = useState([]);
-  const [batchProgress, setBatchProgress] = useState({ completed: 0, total: 0 });
+const targetPlaylist = (s) =>
+  (s.selectedPlaylistId === 'custom' ? parsePlaylistId(s.customPlaylistId) : s.selectedPlaylistId);
+
+const fallbackName = () =>
+  `Crate Import — ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+
+/** Undo half-finished work that a reload interrupted. */
+function restore(saved) {
+  const state = { ...EMPTY, ...saved };
+  if (!state.committing) return state;
+  return {
+    ...state,
+    activeStep: 'resolve',
+    naming: false,
+    committing: false,
+    notice: 'The last import was interrupted, so some songs may already be in the playlist. Keep the duplicate check on and import again to add the rest.',
+  };
+}
+
+export function useImportPipeline() {
+  const [state, setState] = useState(EMPTY);
+  const [ready, setReady] = useState(false);
+  const patch = useCallback((changes) => {
+    setState((prev) => ({ ...prev, ...(typeof changes === 'function' ? changes(prev) : changes) }));
+  }, []);
+
+  // Not worth keeping across reloads.
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState(null);
   const [retryNotice, setRetryNotice] = useState(null);
-  const [runMetrics, setRunMetrics] = useState(null);
-
-  // ── Step 2: playlist selection ────────────────────────────────────────────
-  const [playlists, setPlaylists] = useState([]);
-  const [selectedPlaylistId, setSelectedPlaylistId] = useState('');
-  const [customPlaylistId, setCustomPlaylistId] = useState('');
-  const [loadingPlaylists, setLoadingPlaylists] = useState(false);
-  const [deduplicateEnabled, setDeduplicateEnabled] = useState(true);
   const [checkingDuplicates, setCheckingDuplicates] = useState(false);
   const [duplicateError, setDuplicateError] = useState(null);
+  const [playlists, setPlaylists] = useState([]);
+  const [playlistsState, setPlaylistsState] = useState('idle');   // idle | loading | done | error
+  const searchAbort = useRef(null);
 
-  // ── Step 3: preview ───────────────────────────────────────────────────────
-  const [pendingMatches, setPendingMatches] = useState(null);
-  const [exactTrackIds, setExactTrackIds] = useState([]);
-  const [nearDuplicateTrackIds, setNearDuplicateTrackIds] = useState({});
-  const [existingTrackIds, setExistingTrackIds] = useState(new Set());
-
-  // ── Step 4: report ────────────────────────────────────────────────────────
-  const [importReport, setImportReport] = useState(null);
-  const [commitState, setCommitState] = useState('idle');
-
-  // ── Nav ───────────────────────────────────────────────────────────────────
-  const [activeStep, setActiveStep] = useState('input');
-  const [doneSteps, setDoneSteps] = useState([]);
-
-  // ── Full reset ────────────────────────────────────────────────────────────
-  const resetToInput = useCallback(() => {
-    setActiveStep('input');
-    setDoneSteps([]);
-    setSongs([]);
-    setSuggestedName('');
-    setSuggestedDesc('');
-    setPendingMatches(null);
-    setResolveState('idle');
-    setResolveResults([]);
-    setImportReport(null);
-    setRunMetrics(null);
-    setExactTrackIds([]);
-    setNearDuplicateTrackIds({});
-    setExistingTrackIds(new Set());
-    setSelectedPlaylistId('');
-    setCustomPlaylistId('');
-    setDuplicateError(null);
-    setResolveError(null);
-    setCommitState('idle');
-  }, []);
-
-  // ── Load playlists when resolution completes ──────────────────────────────
+  // ── Session ───────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (activeStep !== 'resolve' || resolveState !== 'done') return;
-    async function load() {
-      if (!isLoggedIn) return;
-      setLoadingPlaylists(true);
-      try {
-        setPlaylists(await listWritablePlaylists());
-      } catch (err) { console.error('Failed to load playlists:', err); }
-      finally { setLoadingPlaylists(false); }
-    }
-    load();
-  }, [activeStep, resolveState, isLoggedIn]);
-
-  // ── Handler: Step1 extracted ──────────────────────────────────────────────
-  const handleExtracted = useCallback((rawText, result) => {
-    const { songs: extracted, playlistName, playlistDescription } = result;
-    setSongs(assignRawText(extracted, rawText));
-    setSuggestedName(playlistName || '');
-    setSuggestedDesc(playlistDescription || '');
-    setResolveState('idle');
-    setResolveResults([]);
-    setActiveStep('resolve');
-    setDoneSteps(['input']);
+    let current = true;
+    loadSession().then((saved) => {
+      if (!current) return;
+      if (saved) setState(restore(saved));
+      setReady(true);
+    });
+    return () => { current = false; };
   }, []);
 
-  // ── Handler: Step2 resolve all ────────────────────────────────────────────
-  const handleResolveAll = useCallback(async () => {
-    if (!isLoggedIn) { setResolveError('Log in with Spotify to search.'); return; }
-    if (songs.length === 0) return;
+  useEffect(() => {
+    if (!ready) return;
+    const empty = state.activeStep === 'input' && !state.rawInput && state.songs.length === 0;
+    // Written at once while committing: that flag must survive a sudden close.
+    const timer = setTimeout(() => (empty ? clearSession() : saveSession(state)), state.committing ? 0 : 400);
+    return () => clearTimeout(timer);
+  }, [state, ready]);
 
-    setResolveState('running');
-    setResolveError(null);
+  useEffect(() => {
+    if (!state.committing) return;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [state.committing]);
+
+  const reset = useCallback(() => {
+    searchAbort.current?.abort();
+    setState(EMPTY);
+    setSearchError(null);
+    setDuplicateError(null);
+  }, []);
+
+  // ── Derived ───────────────────────────────────────────────────────────────
+  const { songs, results, reviewState } = state;
+  const pendingCount = useMemo(() => pendingIndexes(songs, results).length, [songs, results]);
+  const failedCount = useMemo(() => results.filter((r) => r?.status === 'error').length, [results]);
+
+  const plan = useMemo(
+    () => planImport(applyReview(results, reviewState), {
+      existingTrackIds: new Set(state.existingTrackIds),
+      dedupe: state.deduplicate,
+    }),
+    [results, reviewState, state.existingTrackIds, state.deduplicate],
+  );
+
+  let searchState = 'idle';
+  if (searching) searchState = 'running';
+  else if (searchError) searchState = 'error';
+  else if (songs.length > 0 && songs.every((_, i) => results[i])) searchState = 'done';
+
+  const playlistId = targetPlaylist(state);
+  const playlistName = playlists.find((p) => p.id === playlistId)?.name
+    || (state.selectedPlaylistId === 'custom' ? 'Your playlist' : state.suggestedName.trim() || 'New playlist');
+
+  // ── Playlists for the target picker ───────────────────────────────────────
+  const loadPlaylists = useCallback(async () => {
+    setPlaylistsState('loading');
+    try {
+      setPlaylists(await listWritablePlaylists());
+      setPlaylistsState('done');
+    } catch (err) {
+      console.error('Failed to load playlists:', err);
+      setPlaylistsState('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (state.activeStep === 'resolve' && playlistsState === 'idle') loadPlaylists();
+  }, [state.activeStep, playlistsState, loadPlaylists]);
+
+  // ── Step 1 → 2 ────────────────────────────────────────────────────────────
+  const setSongs = useCallback((songList, details = {}) => {
+    setSearchError(null);
+    setDuplicateError(null);
+    patch({
+      songs: songList,
+      results: [],
+      reviewState: {},
+      naming: false,
+      report: null,
+      activeStep: 'resolve',
+      notice: null,
+      ...details,
+    });
+  }, [patch]);
+
+  const acceptExtraction = useCallback((rawText, result) => {
+    setSongs(assignRawText(result.songs, rawText), {
+      rawInput: rawText,
+      suggestedName: result.playlistName || '',
+      suggestedDesc: result.playlistDescription || '',
+      notice: result.method === 'basic'
+        ? 'Read as a simple list, without AI. Check the titles and artists below before searching.'
+        : null,
+    });
+  }, [setSongs]);
+
+  // ── Step 2: edit the list ─────────────────────────────────────────────────
+  /** Replace, add or (with song = null) remove one song, and forget its result. */
+  const editSong = useCallback((index, song) => {
+    patch((prev) => {
+      const replacement = song ? [{ ...song, rawText: song.artist ? `${song.title} - ${song.artist}` : song.title }] : [];
+      const nextSongs = [...prev.songs];
+      nextSongs.splice(index, 1, ...replacement);
+      const nextResults = Array.from(prev.songs, (_, i) => prev.results[i]);
+      nextResults.splice(index, 1, ...replacement.map(() => undefined));
+      const nextReview = {};
+      for (const [key, decision] of Object.entries(prev.reviewState)) {
+        const i = Number(key);
+        if (i === index) continue;
+        nextReview[!song && i > index ? i - 1 : i] = decision;
+      }
+      return { songs: nextSongs, results: nextResults, reviewState: nextReview };
+    });
+    setSearchError(null);
+  }, [patch]);
+
+  // ── Step 2: search ────────────────────────────────────────────────────────
+  /** Search every song that has no result yet or whose search failed. */
+  const search = useCallback(async () => {
+    const indexes = pendingIndexes(songs, results);
+    if (indexes.length === 0) return;
+
+    const abort = new AbortController();
+    searchAbort.current = abort;
+    setSearching(true);
+    setSearchError(null);
     setRetryNotice(null);
-    setBatchProgress({ completed: 0, total: songs.length });
-    setResolveResults([]);
-    setRunMetrics(null);
-
-    const collectedLogs = [];
-    let totalRetries = 0;
+    // Failed songs count as open again.
+    patch((prev) => ({ results: Array.from(prev.songs, (_, i) => (prev.results[i]?.status === 'error' ? undefined : prev.results[i])) }));
 
     try {
-      const results = new Array(songs.length).fill(null);
-
-      for (let offset = 0; offset < songs.length; offset += RESOLVE_BATCH_SIZE) {
-        const batch = songs.slice(offset, offset + RESOLVE_BATCH_SIZE);
+      for (let offset = 0; offset < indexes.length; offset += RESOLVE_BATCH_SIZE) {
+        const batch = indexes.slice(offset, offset + RESOLVE_BATCH_SIZE);
         const token = await getValidAccessToken();
         let finished = false;
 
-        await resolveSongsStream(batch, token, (event) => {
-          if (event.type === 'error') throw new Error(event.message);
-          if (event.type === 'progress') setBatchProgress({ completed: offset + event.completed, total: songs.length });
-          if (event.type === 'retry') {
-            totalRetries += 1;
-            setRetryNotice(event);
-            setTimeout(() => setRetryNotice(cur => cur === event ? null : cur), event.waitSeconds * 1000);
-          }
-          if (event.type === 'result') {
-            const r = event.result;
-            const index = offset + event.index;
-            results[index] = r;
-            if (r) collectedLogs[index] = {
-              topCandidateScore: r.allCandidates?.[0]?.score?.final ?? 0,
-              cacheHit:          Boolean(r.fromCache),
-              latencyMs:         r.latencyMs ?? 0,
-            };
-            setResolveResults([...results]);
-          }
-          if (event.type === 'done') finished = true;
-        });
+        await resolveSongsStream(
+          batch.map((i) => ({ title: songs[i].title, artist: songs[i].artist, rawText: songs[i].rawText })),
+          token,
+          (event) => {
+            if (event.type === 'error') throw new Error(event.message);
+            if (event.type === 'retry') {
+              setRetryNotice(event);
+              setTimeout(() => setRetryNotice((cur) => (cur === event ? null : cur)), event.waitSeconds * 1000);
+            }
+            if (event.type === 'result') {
+              patch((prev) => {
+                const next = [...prev.results];
+                next[batch[event.index]] = event.result;
+                return { results: next };
+              });
+            }
+            if (event.type === 'done') finished = true;
+          },
+          { signal: abort.signal },
+        );
 
-        if (!finished) throw new Error('The search was interrupted. Please try again.');
+        if (!finished) throw new Error('The search was interrupted.');
       }
-
-      setRunMetrics(summarizeRun(collectedLogs.filter(Boolean), songs, totalRetries));
-      setResolveState('done');
-      setDoneSteps(prev => [...prev.filter(s => s !== 'resolve'), 'resolve']);
     } catch (err) {
-      setResolveError(formatErrorMessage(err));
-      setResolveState('error');
+      if (!abort.signal.aborted) setSearchError(formatErrorMessage(err));
+    } finally {
+      if (searchAbort.current === abort) {
+        searchAbort.current = null;
+        setSearching(false);
+        setRetryNotice(null);
+      }
     }
-  }, [songs, isLoggedIn]);
+  }, [songs, results, patch]);
 
-  // ── Handler: Step2 manual search ──────────────────────────────────────────
-  const handleManualSearch = useCallback(async (originalIndex, correctedText) => {
-    if (!isLoggedIn) throw new Error('Log in with Spotify to search.');
-    const text = correctedText.trim();
-    if (!text) throw new Error('Enter a search term first.');
+  const cancelSearch = useCallback(() => searchAbort.current?.abort(), []);
+
+  /** One-off search from the review screen. */
+  const manualSearch = useCallback(async (text) => {
+    const query = text.trim();
+    if (!query) throw new Error('Enter a search term first.');
     const token = await getValidAccessToken();
-    const { results } = await resolveSongs([{ title: text, artist: null, rawText: text }], token);
-    return results[0];
-  }, [isLoggedIn]);
+    const { results: [result] } = await resolveSongs([{ title: query, artist: null, rawText: query }], token);
+    if (result.status === 'error') throw new Error(result.error);
+    return result.allCandidates ?? [];
+  }, []);
 
-  // ── Handler: Step2 → Step3 transition (runs duplicate check) ─────────────
+  // ── Step 2 → 3, including the duplicate check ─────────────────────────────
   const enterPreview = useCallback(async () => {
-    const playlistId = selectedPlaylistId === 'custom' ? parsePlaylistId(customPlaylistId) : selectedPlaylistId;
+    const target = targetPlaylist(state);
     setDuplicateError(null);
-    if (selectedPlaylistId === 'custom' && !playlistId) {
+    if (state.selectedPlaylistId === 'custom' && !target) {
       setDuplicateError('That is not a valid playlist link or ID.');
       return;
     }
 
-    // Drop flags left over from a previous check against another playlist.
-    const clean = resolveResults.map(m => {
-      if (!m) return m;
-      const copy = { ...m };
-      delete copy.isDuplicate;
-      delete copy.duplicateReason;
-      delete copy.duplicateWarning;
-      return copy;
-    });
+    const open = (existingTrackIds, dupData) => patch((prev) => ({
+      ...applyDuplicates(prev.results, prev.reviewState, dupData),
+      existingTrackIds,
+      exactTrackIds: dupData?.exactTrackIds ?? [],
+      nearDuplicateTrackIds: dupData?.nearDuplicateTrackIds ?? {},
+      naming: false,
+      activeStep: 'preview',
+    }));
 
-    const goToPreview = () => {
-      setActiveStep('preview');
-      setDoneSteps(prev => [...new Set([...prev, 'resolve'])]);
-    };
-
-    if (!playlistId || !deduplicateEnabled) {
-      setResolveResults(clean);
-      setExactTrackIds([]);
-      setNearDuplicateTrackIds({});
-      setExistingTrackIds(new Set());
-      goToPreview();
+    if (!state.deduplicate) {
+      open([], null);
       return;
     }
 
     setCheckingDuplicates(true);
     try {
-      const existingTracks = await fetchPlaylistTracks(playlistId);
-      const token = await getValidAccessToken();
-      const res = await fetch(`${API_BASE}/api/resolve/check-duplicates`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ resolvedMatches: clean, existingTracks }),
-      });
-      if (!res.ok) throw await backendError(res);
-      const dupData = await res.json();
-      setExactTrackIds(dupData.exactTrackIds ?? []);
-      setNearDuplicateTrackIds(dupData.nearDuplicateTrackIds ?? {});
-      const exactSet = new Set(dupData.exact);
-      const nearMap  = new Map(Object.entries(dupData.nearDuplicate).map(([k, v]) => [Number(k), v]));
-      setResolveResults(clean.map((m, i) => {
-        if (!m) return null;
-        if (exactSet.has(i)) return { ...m, isDuplicate: true, duplicateReason: 'exact' };
-        if (nearMap.has(i)) return { ...m, duplicateWarning: `Already in playlist as "${nearMap.get(i)}"` };
-        return m;
-      }));
-      setExistingTrackIds(new Set(existingTracks.map(t => t.id)));
-      goToPreview();
+      const existingTracks = target ? await fetchPlaylistTracks(target) : [];
+      const dupData = await checkDuplicates(state.results, existingTracks, await getValidAccessToken());
+      open(existingTracks.map((t) => t.id), dupData);
     } catch (err) {
       console.error('Duplicate check error:', err);
       setDuplicateError(`Duplicate check failed: ${formatErrorMessage(err)} Untick the check to continue without it.`);
     } finally {
       setCheckingDuplicates(false);
     }
-  }, [selectedPlaylistId, customPlaylistId, deduplicateEnabled, resolveResults]);
+  }, [state, patch]);
 
-  // Returns the target playlist, creating a new one the first time.
+  // ── Step 3: decisions ─────────────────────────────────────────────────────
+  /** decision: { chosen } | { skipped: true } | { chosen, forced: true } | null to undo */
+  const decide = useCallback((index, decision) => {
+    patch((prev) => {
+      const next = { ...prev.reviewState };
+      if (decision) next[index] = decision;
+      else delete next[index];
+      return { reviewState: next };
+    });
+  }, [patch]);
+
+  /** Take the top suggestion for every song that still needs a choice. */
+  const acceptBestMatches = useCallback(() => {
+    patch((prev) => {
+      const next = { ...prev.reviewState };
+      prev.results.forEach((match, i) => {
+        if (match?.status === 'review' && !next[i] && match.topCandidates?.[0]) next[i] = { chosen: match.topCandidates[0] };
+      });
+      return { reviewState: next };
+    });
+  }, [patch]);
+
+  // ── Step 3 → 4: write to Spotify ──────────────────────────────────────────
+  /** Returns the target playlist, creating a new one the first time. */
   const ensurePlaylist = useCallback(async () => {
-    const existing = selectedPlaylistId === 'custom' ? parsePlaylistId(customPlaylistId) : selectedPlaylistId;
-    if (existing) return existing;
-    const name = suggestedName.trim() || `Crate Import — ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-    const playlistId = await createPlaylist(name, suggestedDesc.trim() || 'Imported via Crate');
-    setSelectedPlaylistId(playlistId);
-    return playlistId;
-  }, [selectedPlaylistId, customPlaylistId, suggestedName, suggestedDesc]);
+    const existing = targetPlaylist(state);
+    if (existing) return { id: existing, name: playlistName };
+    const name = state.suggestedName.trim() || fallbackName();
+    const id = await createPlaylist(name, state.suggestedDesc.trim() || 'Imported via Crate', state.isPublic);
+    patch({ selectedPlaylistId: id });
+    setPlaylists((prev) => [{ id, name, items: { total: 0 } }, ...prev]);
+    return { id, name };
+  }, [state, playlistName, patch]);
 
-  // ── Handler: Step3 finalize import (Spotify write) ────────────────────────
-  const handleConfirm = useCallback(async (matches) => {
-    setDoneSteps(prev => [...new Set([...prev, 'preview'])]);
-    setCommitState('running');
-    setActiveStep('report');
+  const commit = useCallback(async () => {
+    patch({ activeStep: 'report', naming: false, committing: true, notice: null, report: null });
 
-    const duplicateInfo = { exactTrackIds, nearDuplicateTrackIds, existingTrackIds };
-    const uris = (matches ?? [])
-      .filter(m => m && m.status !== 'skipped' && m.chosen?.id && !existingTrackIds.has(m.chosen.id))
-      .map(m => m.chosen.uri || `spotify:track:${m.chosen.id}`);
-
+    const uris = urisToAdd(plan);
     let result = { succeededChunks: [], failedChunks: [] };
+    let playlist = null;
     if (uris.length > 0) {
       try {
-        result = await commitToPlaylist(await ensurePlaylist(), uris);
+        playlist = await ensurePlaylist();
+        result = await commitToPlaylist(playlist.id, uris);
       } catch (err) {
         console.error('Commit failed:', err);
         result.failedChunks = Array.from(
           { length: Math.ceil(uris.length / 100) },
-          (_, index) => ({ index, error: err.message || 'Network error' }),
+          (_, index) => ({ index, error: formatErrorMessage(err) }),
         );
       }
     }
-    setImportReport(buildImportReport(matches, duplicateInfo, result));
-    setCommitState('done');
-  }, [existingTrackIds, exactTrackIds, nearDuplicateTrackIds, ensurePlaylist]);
 
-  // ── Handler: Step4 retry failed chunks ───────────────────────────────────
-  const handleRetryFailed = useCallback(async () => {
-    if (!importReport || importReport.failed.length === 0) return;
-    setCommitState('running');
+    const report = buildImportReport(plan, result);
+    patch({ report, committing: false });
+    if (playlist && report.counts.added > 0) {
+      addToHistory({ id: crypto.randomUUID(), date: Date.now(), playlistId: playlist.id, name: playlist.name, counts: report.counts });
+    }
+  }, [plan, ensurePlaylist, patch]);
+
+  const retryFailed = useCallback(async () => {
+    const { report } = state;
+    if (!report?.failed.length) return;
+    patch({ committing: true });
     try {
-      const playlistId = await ensurePlaylist();
-      const result = await commitToPlaylist(playlistId, importReport.failed.map(item => item.uri));
-      setImportReport(applyRetryResult(importReport, result));
+      const { id } = await ensurePlaylist();
+      const result = await commitToPlaylist(id, report.failed.map((item) => item.uri));
+      patch({ report: applyRetryResult(report, result), committing: false });
     } catch (err) {
       console.error('Retry failed:', err);
-      setImportReport({ ...importReport, failed: importReport.failed.map(item => ({ ...item, error: err.message || 'Retry error' })) });
-    } finally {
-      setCommitState('done');
+      const error = formatErrorMessage(err);
+      patch({ report: { ...report, failed: report.failed.map((item) => ({ ...item, error })) }, committing: false });
     }
-  }, [importReport, ensurePlaylist]);
+  }, [state, ensurePlaylist, patch]);
 
-  const resolvedPlaylistId = selectedPlaylistId === 'custom' ? parsePlaylistId(customPlaylistId) : selectedPlaylistId;
+  /** Start again with only the songs that were not found, for the same playlist. */
+  const fixMissing = useCallback(() => {
+    const missing = state.report?.notFound ?? [];
+    setSongs(missing.map(({ title, artist, rawText }) => ({ title: title || rawText, artist, rawText })), {
+      customPlaylistId: state.customPlaylistId,
+      notice: 'These songs were not found last time. Correct them below, then search again.',
+    });
+  }, [state.report, state.customPlaylistId, setSongs]);
+
+  // ── Navigation ────────────────────────────────────────────────────────────
+  const order = ['input', 'resolve', 'preview', 'report'];
+  const canOpen = (step) => {
+    if (state.activeStep === 'report' || searching || checkingDuplicates || step === state.activeStep) return false;
+    if (step === 'resolve') return songs.length > 0;
+    return order.indexOf(step) < order.indexOf(state.activeStep);
+  };
+  const goTo = (step) => { if (canOpen(step)) patch({ activeStep: step, naming: false }); };
 
   return {
-    songs,
-    suggestedName,
-    suggestedDesc,
-    resolveState,
-    resolveError,
-    resolveResults,
-    batchProgress,
+    ...state,
+    ready,
+    searchState,
+    searchError,
+    pendingCount,
+    failedCount,
     retryNotice,
     playlists,
-    selectedPlaylistId,
-    customPlaylistId,
-    loadingPlaylists,
-    deduplicateEnabled,
+    playlistsState,
     checkingDuplicates,
     duplicateError,
-    pendingMatches,
-    exactTrackIds,
-    nearDuplicateTrackIds,
-    importReport,
-    commitState,
-    runMetrics,
-    activeStep,
-    doneSteps,
-    resolvedPlaylistId,
+    plan,
+    playlistId,
+    playlistName,
 
-    setSelectedPlaylistId,
-    setCustomPlaylistId,
-    setDeduplicateEnabled,
-    setSuggestedName,
-    setSuggestedDesc,
-    setPendingMatches,
-    setActiveStep,
-    setDoneSteps,
-
-    handleExtracted,
-    handleResolveAll,
-    handleManualSearch,
+    patch,
+    canOpen,
+    goTo,
+    setSongs,
+    acceptExtraction,
+    editSong,
+    search,
+    cancelSearch,
+    manualSearch,
+    loadPlaylists,
     enterPreview,
-    handleConfirm,
-    handleRetryFailed,
-    resetToInput,
+    decide,
+    acceptBestMatches,
+    commit,
+    retryFailed,
+    fixMissing,
+    reset,
   };
 }

@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import Modal from '../ui/Modal.jsx';
 import './HelpGuide.css';
 
 /**
@@ -7,30 +8,6 @@ import './HelpGuide.css';
  */
 export default function HelpGuide({ inline = false }) {
   const [isOpen, setIsOpen] = useState(false);
-
-  // Close modal on escape key press
-  useEffect(() => {
-    if (!isOpen) return;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
-
-  // Prevent background scroll when the modal is open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
 
   return (
     <>
@@ -58,8 +35,7 @@ export default function HelpGuide({ inline = false }) {
       </button>
 
       {isOpen && (
-        <div className="help-modal-overlay" onClick={() => setIsOpen(false)} role="dialog" aria-modal="true">
-          <div className="help-modal-card" onClick={(e) => e.stopPropagation()}>
+        <Modal label="How to use Crate" overlayClass="help-modal-overlay" cardClass="help-modal-card" onClose={() => setIsOpen(false)}>
             <button
               className="help-modal-close"
               onClick={() => setIsOpen(false)}
@@ -124,8 +100,7 @@ export default function HelpGuide({ inline = false }) {
                     <div className="help-step-text">
                       <h4>Paste Your Text</h4>
                       <p>
-                        Paste any text containing song references. Crate handles messy lists, 
-                        numbered charts, articles, and informal paragraphs.
+                        Paste any text that mentions songs: messy lists, numbered charts, articles or informal paragraphs. You can also open a Shazam or Exportify CSV, an M3U playlist or a text file.
                       </p>
                     </div>
                   </div>
@@ -158,8 +133,7 @@ export default function HelpGuide({ inline = false }) {
                     <div className="help-step-text">
                       <h4>Smart Deduplication</h4>
                       <p>
-                        Toggle the deduplication option to scan your target playlist. If a song is already present, 
-                        Crate will automatically filter or label it to avoid cluttering your library.
+                        With "Skip duplicates" on, songs already in the playlist or repeated in your list are left out. You can still include any of them.
                       </p>
                     </div>
                   </div>
@@ -175,8 +149,7 @@ export default function HelpGuide({ inline = false }) {
                     <div className="help-step-text">
                       <h4>Preview & Fine-tune</h4>
                       <p>
-                        Inspect the matches. If Crate found the wrong version or failed to match a track, 
-                        use the manual search to swap matching options, or exclude the song entirely.
+                        Listen to a match, choose another version, search again in your own words, or skip the song. Keyboard: Enter confirms, S skips, F searches.
                       </p>
                     </div>
                   </div>
@@ -193,8 +166,7 @@ export default function HelpGuide({ inline = false }) {
                     <div className="help-step-text">
                       <h4>Commit & Save</h4>
                       <p>
-                        Press save. Crate creates the new playlist (or adds tracks to the existing one) 
-                        and redirects you to open it directly inside the Spotify app.
+                        Crate creates the playlist, or adds to an existing one, and shows what happened to every song. Songs that were not found can be corrected and added afterwards.
                       </p>
                     </div>
                   </div>
@@ -207,8 +179,7 @@ export default function HelpGuide({ inline = false }) {
                 Got it
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </>
   );

@@ -72,12 +72,12 @@
 
 .rpt-header__status-badge--success {
   background: rgba(29, 185, 84, 0.08);
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .rpt-header__status-badge--warning {
   background: rgba(255, 164, 43, 0.08);
-  color: var(--warning);
+  color: var(--warning-ink);
 }
 
 .rpt-header__badge-icon {
@@ -107,7 +107,7 @@
   align-items: center;
   gap: 8px;
   background: var(--brand);
-  color: #ffffff;
+  color: var(--brand-text);
   font-size: 14px;
   font-weight: 700;
   border-radius: var(--radius-full);
@@ -324,7 +324,7 @@ html[data-theme='dark'] .rpt-panel__tab-btn:hover {
 
 .panel-track-row__badge--hi {
   background: rgba(29, 185, 84, 0.1);
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .panel-track-row__badge--mid {
@@ -332,7 +332,7 @@ html[data-theme='dark'] .rpt-panel__tab-btn:hover {
   color: #b45309;
 }
 html[data-theme='dark'] .panel-track-row__badge--mid {
-  color: var(--warning);
+  color: var(--warning-ink);
 }
 
 .panel-track-row__badge--lo {

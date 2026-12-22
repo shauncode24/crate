@@ -3,13 +3,8 @@ import './ThemeToggle.css';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function getInitialTheme() {
-  try {
-    const stored = localStorage.getItem('crate-theme');
-    if (stored === 'dark' || stored === 'light') return stored;
-  } catch (_) {}
-  return 'light';
-}
+/** public/theme.js has already chosen: saved theme, else the system's. */
+const currentTheme = () => (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
@@ -21,16 +16,11 @@ function applyTheme(theme) {
 /**
  * ThemeToggle — a fixed circular sun/moon button at the top-right of the viewport.
  *
- * Reads the initial theme from localStorage (fallback: system preference),
- * persists changes to localStorage, and drives the `data-theme` attribute on
+ * Persists changes to localStorage and drives the `data-theme` attribute on
  * `<html>` which the CSS variable system in index.css responds to.
  */
 export default function ThemeToggle({ inline = false }) {
-  const [theme, setTheme] = useState(() => {
-    const t = getInitialTheme();
-    applyTheme(t);
-    return t;
-  });
+  const [theme, setTheme] = useState(currentTheme);
 
   function toggle() {
     const next = theme === 'dark' ? 'light' : 'dark';

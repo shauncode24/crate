@@ -1,0 +1,25 @@
+.crash {
+  max-width: 460px;
+  margin: 18vh auto 0;
+  padding: 0 20px;
+  text-align: center;
+}
+
+.crash p { margin: 12px 0 24px; }
+
+.crash__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.crash__actions button {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bg-elevated);
+  color: var(--text-h);
+  font-weight: 700;
+  cursor: pointer;
+}

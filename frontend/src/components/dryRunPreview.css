@@ -80,10 +80,10 @@
 }
 
 .drp-sticky-count--ready {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 .drp-sticky-count--review {
-  color: var(--warning);
+  color: var(--warning-ink);
 }
 .drp-sticky-count--missing {
   color: var(--text-muted);
@@ -130,7 +130,7 @@
 
 .drp-sticky-btn--enabled {
   background: var(--brand);
-  color: #ffffff;
+  color: var(--brand-text);
   box-shadow: 0 3px 8px rgba(29, 185, 84, 0.15);
 }
 
@@ -171,7 +171,7 @@
 }
 
 html[data-theme='dark'] .drp-sticky-summary__warning-banner {
-  color: var(--warning);
+  color: var(--warning-ink);
 }
 
 .drp-sticky-summary__warning-icon {
@@ -361,12 +361,12 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
 
 .song-review-block__status-badge--pending {
   background: var(--warning-bg);
-  color: var(--warning);
+  color: var(--warning-ink);
 }
 
 .song-review-block__status-badge--picked {
   background: var(--success-bg);
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .song-review-block__status-badge--skipped {
@@ -459,7 +459,7 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
 .review-primary-card__score {
   font-size: 11px;
   font-weight: 700;
-  color: var(--brand);
+  color: var(--brand-ink);
   background: rgba(29, 185, 84, 0.1);
   padding: 2px 6px;
   border-radius: var(--radius-sm);
@@ -467,7 +467,7 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
 
 .review-primary-card__confirm-btn {
   background: var(--brand);
-  color: #ffffff;
+  color: var(--brand-text);
   border: none;
   font-size: 12px;
   font-weight: 700;
@@ -484,7 +484,7 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
 .review-primary-card__confirmed-badge {
   font-size: 12px;
   font-weight: 700;
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 /* Swatches Option List styling (Chips layout) */
@@ -718,7 +718,7 @@ html[data-theme='dark'] .song-review-block--skipped {
 
 .review-manual-notice {
   font-size: 12px;
-  color: var(--brand);
+  color: var(--brand-ink);
   margin: 0;
   font-weight: 600;
 }
@@ -828,12 +828,12 @@ html[data-theme='dark'] .song-review-block--skipped {
 
 .collapsible-section--auto .collapsible-section__icon-wrapper {
   background: rgba(29, 185, 84, 0.08);
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .collapsible-section--auto .collapsible-section__badge {
   background: rgba(29, 185, 84, 0.1);
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 /* Compact Auto track items list */
@@ -903,7 +903,7 @@ html[data-theme='dark'] .song-review-block--skipped {
 
 .auto-track-item__badge--override {
   background: rgba(29, 185, 84, 0.1);
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .auto-track-item__actions {
@@ -1087,7 +1087,7 @@ html[data-theme='light'] .drp-missing-banner__dismiss-btn:hover {
   flex-shrink: 0;
 }
 html[data-theme='dark'] .review-duplicate-badge {
-  color: var(--warning);
+  color: var(--warning-ink);
 }
 
 @keyframes bounce {
@@ -1749,7 +1749,7 @@ html[data-theme='dark'] .review-option-card--selected {
 .review-option-card__score {
   font-size: 11px;
   font-weight: 700;
-  color: var(--brand);
+  color: var(--brand-ink);
   background: rgba(29, 185, 84, 0.1);
   padding: 2.5px 6px;
   border-radius: var(--radius-sm);
@@ -1919,7 +1919,7 @@ html[data-theme='light'] .drp-modal-overlay {
 }
 
 .drp-modal-copied-toast {
-  color: var(--brand);
+  color: var(--brand-ink);
   font-size: 12.5px;
   font-weight: 700;
   margin-right: auto;
@@ -1939,7 +1939,7 @@ html[data-theme='light'] .drp-modal-overlay {
 
 .drp-modal-btn--primary {
   background: var(--brand);
-  color: #ffffff;
+  color: var(--brand-text);
 }
 
 .drp-modal-btn--primary:hover {
@@ -1989,7 +1989,7 @@ html[data-theme='light'] .drp-modal-overlay {
 }
 
 .auto-track-item__info-btn:hover {
-  color: var(--brand);
+  color: var(--brand-ink);
   background: var(--border);
 }
 
@@ -2158,7 +2158,7 @@ html[data-theme='light'] .drp-modal-overlay {
 .drp-score-final-val {
   font-size: 18px;
   font-weight: 900;
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .drp-score-bars {
