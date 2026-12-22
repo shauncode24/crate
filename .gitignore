@@ -36,3 +36,8 @@ __pycache__/
 .venv/
 venv/
 
+
+
+# Playwright
+test-results/
+playwright-report/

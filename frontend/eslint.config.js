@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'deps', '.vite']),
+  globalIgnores(['dist', 'deps', '.vite', 'test-results', 'playwright-report']),
   // Unused components superseded by pages/ImportPage.jsx, pending removal.
   globalIgnores([
     'src/components/importPipeline.jsx',
@@ -30,7 +30,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['tests/**/*.js', '*.config.js'],
+    files: ['tests/**/*.js', 'e2e/**/*.js', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
 ])
