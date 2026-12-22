@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, field_validator
 
+from ..gemini import GeminiError
 from .llm_fallback import extract_with_llm
 
 router = APIRouter()
@@ -43,7 +44,7 @@ async def parse_llm(body: ParseLLMRequest) -> ParseLLMResponse:
     """
     try:
         result = await extract_with_llm(body.raw_text)
-    except RuntimeError as exc:
+    except GeminiError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     return ParseLLMResponse(

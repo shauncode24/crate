@@ -1,77 +1,71 @@
 """
-match_cache.py — Phase 7: Server-Side Resolution Cache
+match_cache.py — Server-Side Resolution Cache
 
-In-memory dict keyed by normalize_key(title, artist).
-Lives for the lifetime of the backend process.
-
-For a single-user portfolio project this is sufficient and avoids the
-localStorage 5 MB quota and JSON serialisation overhead. If you later
-want persistence across server restarts, swap _store for a shelve/SQLite
-backend without changing the public API.
+In-memory, per-process cache of resolved matches, bounded by size (least
+recently used entry is evicted) and age (TTL).
 
 Public API
 ──────────
-  normalize_key(title, artist?) → str
-  get(title, artist?)           → ResolvedMatch dict | None
-  set(title, artist?, match)    → None
-  get_stats()                   → dict
-  clear()                       → None
-  entries()                     → list[dict]   (for the debug endpoint)
+  normalize_key(title, artist?, raw_text?) → str
+  get(title, artist?, raw_text?)           → ResolvedMatch dict | None
+  set(title, artist?, match, raw_text?)    → None
+  get_stats() / clear() / entries()
 """
 
 from __future__ import annotations
 import logging
-import re
+import time
+from collections import OrderedDict
+
+from .scorer import normalise, requested_tags
 
 logger = logging.getLogger(__name__)
 
+MAX_ENTRIES = 5000
+TTL_SECONDS = 6 * 60 * 60
+
 # ── Storage & counters ────────────────────────────────────────────────────────
 
-_store: dict[str, dict] = {}
+_store: OrderedDict[str, tuple[float, dict]] = OrderedDict()
 _session_hits   = 0
 _session_misses = 0
 
 
-# ── Key normalisation (mirrors matchCache.js normalizeKey) ────────────────────
-
-def normalize_key(title: str, artist: str | None = None) -> str:
+def normalize_key(title: str, artist: str | None = None, raw_text: str | None = None) -> str:
     """
-    Stable, collision-resistant cache key.
+    ("Painted Skies", "Elaine") → "painted skies|elaine|"
 
-    Examples:
-      ("Painted Skies", "Elaine")    → "painted skies|elaine"
-      ("painted skies ", " Elaine")  → "painted skies|elaine"
-      ("Can't Help Myself", None)    → "cant help myself|"
+    The variant tags requested in raw_text ("live", "remix"…) are part of the
+    key because they change which candidate wins.
     """
-    def clean(s: str) -> str:
-        s = (s or "").lower()
-        s = re.sub(r"[''`]", "", s)          # drop apostrophes
-        s = re.sub(r"[^\w\s]", " ", s)       # punctuation → space
-        s = re.sub(r"\s+", " ", s).strip()
-        return s
-
-    return f"{clean(title)}|{clean(artist or '')}"
+    tags = ",".join(sorted(requested_tags(raw_text)))
+    return f"{normalise(title)}|{normalise(artist or '')}|{tags}"
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-def get(title: str, artist: str | None = None) -> dict | None:
+def get(title: str, artist: str | None = None, raw_text: str | None = None) -> dict | None:
     global _session_hits, _session_misses
-    key = normalize_key(title, artist)
-    hit = _store.get(key)
-    if hit is not None:
+    key = normalize_key(title, artist, raw_text)
+    entry = _store.get(key)
+    if entry and time.monotonic() - entry[0] > TTL_SECONDS:
+        del _store[key]
+        entry = None
+
+    if entry:
+        _store.move_to_end(key)
         _session_hits += 1
-        logger.info('[MatchCache] HIT  "%s" (session hits: %d)', key, _session_hits)
-    else:
-        _session_misses += 1
-        logger.info('[MatchCache] MISS "%s" (session misses: %d)', key, _session_misses)
-    return hit
+        return entry[1]
+    _session_misses += 1
+    return None
 
 
-def set(title: str, artist: str | None, resolved_match: dict) -> None:  # noqa: A001
-    key = normalize_key(title, artist)
-    _store[key] = resolved_match
-    logger.info('[MatchCache] SET  "%s"', key)
+def set(title: str, artist: str | None, resolved_match: dict, raw_text: str | None = None) -> None:  # noqa: A001
+    key = normalize_key(title, artist, raw_text)
+    _store[key] = (time.monotonic(), resolved_match)
+    _store.move_to_end(key)
+    while len(_store) > MAX_ENTRIES:
+        _store.popitem(last=False)
 
 
 def get_stats() -> dict:
@@ -94,4 +88,4 @@ def clear() -> None:
 
 
 def entries() -> list[dict]:
-    return [{"key": k, "match": v} for k, v in _store.items()]
+    return [{"key": k, "match": v} for k, (_, v) in _store.items()]

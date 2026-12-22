@@ -35,6 +35,8 @@ from .spotify_resolver import SpotifyRateLimitError
 
 logger = logging.getLogger(__name__)
 
+MAX_WAIT_SECONDS = 30.0   # longer than this and the request would look hung
+
 T = TypeVar("T")
 R = TypeVar("R")
 
@@ -100,7 +102,7 @@ async def search_with_backoff(
             return await resolver.search(title, artist, token)
         except SpotifyRateLimitError as exc:
             attempt += 1
-            if attempt > max_retries:
+            if attempt > max_retries or exc.retry_after > MAX_WAIT_SECONDS:
                 logger.warning(
                     '[Backoff] "%s" — exhausted %d retries, giving up.',
                     title, max_retries,
@@ -110,7 +112,7 @@ async def search_with_backoff(
                 ) from exc
 
             jitter = random.uniform(0, 0.5)
-            wait_s = exc.retry_after * attempt + jitter  # increasing backoff
+            wait_s = min(exc.retry_after * attempt, MAX_WAIT_SECONDS) + jitter  # increasing backoff
             logger.info(
                 '[Backoff] "%s" — 429 (attempt %d/%d), retrying in %.2fs',
                 title, attempt, max_retries, wait_s,

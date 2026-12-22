@@ -1,26 +1,29 @@
 """
-scorer.py — Phase 5: Explainable Scoring Engine
+scorer.py — Explainable Scoring Engine
 
-Weighted average on a 0–1 scale:
+Weighted score on a 0–1 scale:
 
-  score = (0.60 × title) + (0.30 × artist) + (0.10 × popularity)
-  final = score × modifier_factor
+  artist given:    0.55 × title + 0.35 × artist + 0.10 × rank
+  no artist given: 0.85 × title                 + 0.15 × rank
 
-  modifier_factor = 0.60  if candidate is live/remix and user didn't ask for it
-  modifier_factor = 1.00  otherwise
+  final = weighted × modifier_factor, then capped by the gates below.
 
-  max final = 1.0  (perfect title + perfect artist + popularity 100 + no penalty)
+`rank` is the candidate's position in Spotify's own relevance-ordered results.
+It replaces `popularity`, which the Spotify Web API stopped returning in 2026.
 
-Weights
-  title      0.60  — primary signal: are these the same song?
-  artist     0.20  — strong when present; neutral (0.0) when artist is null
-  popularity 0.20  — large enough to surface canonical versions over obscure ones
+Gates (a strong signal on one axis must not hide a mismatch on another):
+  title  < 0.45                → capped below the review floor  (not found)
+  title  < 0.75                → capped below auto-accept       (review)
+  artist given but score < 0.5 → capped below auto-accept       (review)
 """
 
 from __future__ import annotations
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Optional
+
+from .matcher import AUTO_ACCEPT_THRESHOLD, REVIEW_FLOOR
 
 
 # ── String helpers ────────────────────────────────────────────────────────────
@@ -49,40 +52,143 @@ def similarity(a: str, b: str) -> float:
 
 
 def normalise(s: str) -> str:
-    """Lowercase, strip punctuation, collapse whitespace."""
-    s = s.lower()
-    s = re.sub(r"[''`]", "", s)
-    s = re.sub(r"[^\w\s]", " ", s)
-    s = re.sub(r"\s+", " ", s).strip()
-    return s
+    """Lowercase, fold Latin accents, strip punctuation, collapse whitespace."""
+    s = unicodedata.normalize("NFKD", s or "").casefold()
+    # Drop only Latin combining accents: vowel signs in Devanagari and other
+    # scripts are also combining marks and carry meaning.
+    s = re.sub(r"[\u0300-\u036f]", "", s)
+    s = re.sub(r"['\u2018\u2019`\u00b4]", "", s)
+    s = s.replace("&", " and ")
+    s = "".join(c if unicodedata.category(c)[0] in "LMN" else " " for c in s)
+    return " ".join(s.split())
+
+
+# ── Title structure ───────────────────────────────────────────────────────────
+
+_BRACKETED = re.compile(r"[\(\[\{]([^\)\]\}]*)[\)\]\}]")
+_DASH_SPLIT = re.compile(r"\s+[-–—]\s+")
+
+# Suffixes that describe the same recording: ignored when comparing titles.
+_BENIGN = re.compile(
+    r"^(from|feat\.?|ft\.?|featuring|with)\b"
+    r"|remaster"
+    r"|^(mono|stereo)\b"
+    r"|^(single|album|original|radio)\s+(version|edit|mix)$"
+    r"|soundtrack"
+    r"|^bonus track$",
+    re.I,
+)
+
+# Tags that mark a different recording. Matched on whole words, and only inside
+# qualifiers, so "Alive" or "Live and Let Die" are not flagged.
+_VARIANTS = {
+    "live":         r"live|in concert",
+    "remix":        r"remix(ed)?|mix|bootleg|flip|vip|mashup|re-?edit|edit",
+    "sped up":      r"sped[\s-]?up|nightcore",
+    "slowed":       r"slowed|reverb",
+    "acoustic":     r"acoustic|unplugged",
+    "instrumental": r"instrumental",
+    "karaoke":      r"karaoke|tribute",
+    "cover":        r"cover",
+    "lofi":         r"lo-?fi",
+    "reprise":      r"reprise",
+    "demo":         r"demo",
+    "8d":           r"8d",
+    "version":      r"version",
+}
+
+
+def split_title(title: str) -> tuple[str, list[str]]:
+    """Split "Song (Live) - Remastered" into ("Song", ["Live", "Remastered"])."""
+    qualifiers = [q.strip() for q in _BRACKETED.findall(title) if q.strip()]
+    stripped = _BRACKETED.sub(" ", title)
+    head, *tail = _DASH_SPLIT.split(stripped)
+    qualifiers += [t.strip() for t in tail if t.strip()]
+    core = " ".join(head.split())
+    return (core or title.strip()), qualifiers
+
+
+def variant_tags(title: str) -> set[str]:
+    """Variant tags found in a title's qualifiers."""
+    tags: set[str] = set()
+    for q in split_title(title)[1]:
+        if _BENIGN.search(q):
+            continue
+        for tag, pattern in _VARIANTS.items():
+            if re.search(rf"\b({pattern})\b", q, re.I):
+                tags.add(tag)
+    # "Sped Up Version" is described well enough by its specific tag.
+    if len(tags) > 1:
+        tags.discard("version")
+    return tags
+
+
+def requested_tags(*texts: Optional[str]) -> set[str]:
+    """Variant tags the user asked for anywhere in their own text."""
+    found: set[str] = set()
+    for text in texts:
+        if not text:
+            continue
+        for tag, pattern in _VARIANTS.items():
+            if re.search(rf"\b({pattern})\b", text, re.I):
+                found.add(tag)
+    return found
 
 
 # ── Weights & factors ─────────────────────────────────────────────────────────
 
-W_TITLE      = 0.60
-W_ARTIST     = 0.20
-W_POPULARITY = 0.20
-MODIFIER_FACTOR = 0.60   # applied when live/remix not requested
+W_TITLE, W_ARTIST, W_RANK = 0.55, 0.35, 0.10
+W_TITLE_ONLY, W_RANK_ONLY = 0.85, 0.15
+MODIFIER_FACTOR = 0.70   # applied when a variant was not requested
 
 
 # ── Component scorers (each returns 0.0–1.0) ─────────────────────────────────
 
+def _text_similarity(a: str, b: str) -> float:
+    a, b = normalise(a), normalise(b)
+    if not a or not b:
+        return 0.0
+    tok_a, tok_b = set(a.split()), set(b.split())
+    jaccard = len(tok_a & tok_b) / len(tok_a | tok_b)
+    return max(similarity(a, b), jaccard)
+
+
 def score_title(parsed_title: str, candidate_title: str) -> float:
     """
-    0–1. Takes the higher of Levenshtein ratio and Jaccard token overlap,
-    so word-order variants ("You & Me" vs "You and Me") still score well.
+    0–1. Compares full titles, then titles with their qualifiers removed.
+    Benign qualifiers (remaster, "From <film>", feat.) cost almost nothing;
+    others ("Part 2", "Reprise") cost a little.
     """
-    a = normalise(parsed_title)
-    b = normalise(candidate_title)
+    full = _text_similarity(parsed_title, candidate_title)
 
-    lev = similarity(a, b)
+    p_core, p_quals = split_title(parsed_title)
+    c_core, c_quals = split_title(candidate_title)
+    core = _text_similarity(p_core, c_core)
 
-    tok_a = set(t for t in a.split() if t)
-    tok_b = set(t for t in b.split() if t)
-    union = len(tok_a | tok_b)
-    jaccard = len(tok_a & tok_b) / union if union else 0.0
+    extra = [q for q in p_quals + c_quals if not _BENIGN.search(q)]
+    core *= 0.90 if extra else 0.99
 
-    return round(max(lev, jaccard), 6)
+    return round(max(full, core), 6)
+
+
+_ARTIST_SEPARATORS = re.compile(r",|;|/|&|\bfeat\.?|\bft\.?|\bfeaturing\b|\band\b|\bx\b", re.I)
+
+
+def _artist_parts(value: str) -> list[str]:
+    return [p for p in (normalise(x) for x in _ARTIST_SEPARATORS.split(value)) if p]
+
+
+def _same_artist(a: str, b: str) -> float:
+    """How likely two normalised artist names refer to the same artist."""
+    if a == b or a.replace(" ", "") == b.replace(" ", ""):
+        return 1.0
+    tok_a, tok_b = set(a.split()), set(b.split())
+    # Whole-word containment ("weeknd" / "the weeknd"), never substrings.
+    if (tok_a <= tok_b or tok_b <= tok_a) and min(len(a), len(b)) >= 3:
+        return 0.9
+    if similarity(a, b) >= 0.8:
+        return 0.75
+    return 0.0
 
 
 def score_artist(
@@ -93,87 +199,48 @@ def score_artist(
     """
     0–1. Returns 0.0 (neutral) when no artist was parsed — not a penalty.
 
-    Tiers:
-      1.00  all parsed artists match exactly
-      0.80  all parsed artists match via substring / containment
-      0.50  proportional partial match
-      0.43  token-overlap Jaccard >= 0.5
-      0.29  Levenshtein ratio >= 0.8 (typo / transliteration tolerance)
-      0.00  no match
+    Each parsed artist is matched against each credited artist; matching only
+    some of several parsed artists still scores at least 0.7.
     """
     if not parsed_artist or not candidate_artist:
         return 0.0
 
-    parsed_list = [normalise(a.strip()) for a in parsed_artist.split(",") if a.strip()]
-    if not parsed_list:
-        return 0.0
+    credited = candidate_artists or candidate_artist
+    cand_parts = _artist_parts(credited) + [normalise(candidate_artist), normalise(credited)]
 
-    cand_list = (
-        [normalise(a.strip()) for a in candidate_artists.split(",") if a.strip()]
-        if candidate_artists
-        else [normalise(candidate_artist)]
-    )
+    def best(name: str) -> float:
+        return max((_same_artist(name, c) for c in cand_parts if c), default=0.0)
 
-    # 1. All exact
-    exact = sum(1 for p in parsed_list if any(c == p for c in cand_list))
-    if exact == len(parsed_list):
+    whole = best(normalise(parsed_artist))
+    if whole == 1.0:
         return 1.0
 
-    # 2. All substring/fuzzy
-    fuzzy = sum(
-        1 for p in parsed_list
-        if any(c == p or c in p or p in c for c in cand_list)
-    )
-    if fuzzy == len(parsed_list):
-        return 0.80
-
-    # 3. Proportional partial
-    if fuzzy > 0:
-        return round((fuzzy / len(parsed_list)) * 0.50, 6)
-
-    # 4. Token-overlap fallback
-    parsed_norm   = normalise(parsed_artist)
-    combined_norm = normalise(candidate_artists) if candidate_artists else normalise(candidate_artist)
-    tok_a = set(t for t in parsed_norm.split() if t)
-    tok_b = set(t for t in combined_norm.split() if t)
-    union = len(tok_a | tok_b)
-    jaccard = len(tok_a & tok_b) / union if union else 0.0
-    if jaccard >= 0.5:
-        return 0.43
-
-    # 5. Levenshtein fallback
-    primary_norm = normalise(candidate_artist)
-    if similarity(parsed_norm, primary_norm) >= 0.8:
-        return 0.29
-    if any(similarity(parsed_norm, art) >= 0.8 for art in cand_list):
-        return 0.29
-
-    return 0.0
+    parts = _artist_parts(parsed_artist)
+    if not parts:
+        return whole
+    scores = [best(p) for p in parts]
+    matched = [s for s in scores if s > 0]
+    if not matched:
+        return whole
+    coverage = len(matched) / len(scores)
+    return round(max(whole, (sum(matched) / len(matched)) * (0.7 + 0.3 * coverage)), 6)
 
 
-def score_popularity(popularity: int) -> float:
-    """0–1 linear scale of Spotify's 0–100 popularity field."""
-    return round(max(0, min(popularity, 100)) / 100, 6)
+def score_rank(rank: int) -> float:
+    """1.0 for Spotify's top result, falling off by position."""
+    return round(max(0.0, 1.0 - 0.12 * max(rank, 0)), 6)
 
 
-def score_modifier_factor(is_live: bool, is_remix: bool, raw_text: Optional[str]) -> float:
-    """
-    Returns MODIFIER_FACTOR (0.60) if the candidate carries a live/remix flag
-    the user didn't ask for; 1.0 otherwise.
-    """
-    if not is_live and not is_remix:
-        return 1.0
-
-    text = (raw_text or "").lower()
-    live_hints  = ["live", "concert", "session", "acoustic"]
-    remix_hints = ["remix", "remixed", "sped up", "slowed", "nightcore",
-                   "flip", "edit", "bootleg", "version"]
-
-    if is_live  and not any(h in text for h in live_hints):
-        return MODIFIER_FACTOR
-    if is_remix and not any(h in text for h in remix_hints):
-        return MODIFIER_FACTOR
-    return 1.0
+def score_modifier_factor(
+    candidate_title: str,
+    candidate_artists: Optional[str],
+    requested: set[str],
+) -> float:
+    """MODIFIER_FACTOR if the candidate is a variant the user didn't ask for."""
+    tags = variant_tags(candidate_title)
+    if re.search(r"\b(karaoke|tribute)\b", candidate_artists or "", re.I):
+        tags.add("karaoke")
+    return MODIFIER_FACTOR if tags - requested else 1.0
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
@@ -182,18 +249,30 @@ def score_modifier_factor(is_live: bool, is_remix: bool, raw_text: Optional[str]
 class ScoreBreakdown:
     title:           float   # 0–1 component
     artist:          float   # 0–1 component
-    popularity:      float   # 0–1 component
-    modifier_factor: float   # 1.0 or 0.60
-    final:           float   # weighted average × modifier_factor, 0–1
+    rank:            float   # 0–1 component
+    modifier_factor: float   # 1.0 or MODIFIER_FACTOR
+    final:           float   # weighted score after modifier and gates, 0–1
 
     def to_dict(self) -> dict:
         return {
             "title":          self.title,
             "artist":         self.artist,
-            "popularity":     self.popularity,
+            "rank":           self.rank,
             "modifierFactor": self.modifier_factor,
             "final":          self.final,
         }
+
+
+def _covers_free_text(parsed_title: str, candidate: dict) -> bool:
+    """
+    True when text with no separate artist ("yellow coldplay", as typed in a
+    manual search) is exactly the candidate's title plus its artist(s).
+    """
+    words = set(normalise(parsed_title).split())
+    title = set(normalise(split_title(candidate["title"])[0]).split())
+    artists = set(normalise(candidate.get("artists") or candidate.get("artist") or "").split())
+    rest = words - title
+    return bool(title) and title <= words and bool(rest) and rest <= artists
 
 
 def score_candidate(parsed_song: dict, candidate: dict) -> ScoreBreakdown:
@@ -201,51 +280,40 @@ def score_candidate(parsed_song: dict, candidate: dict) -> ScoreBreakdown:
     Score a single candidate against the parsed song.
 
     parsed_song keys: title, artist (str|None), raw_text (str|None)
-    candidate keys:   title, artist, artists, popularity, is_live, is_remix
-
-    Worked example — clean match:
-      parsed  : { title: "Painted Skies", artist: "Elaine" }
-      candidate: { title: "Painted Skies", artist: "Elaine", popularity: 61 }
-
-      title      = 1.0000
-      artist     = 1.0000
-      popularity = 0.6100
-      weighted   = (0.40×1.0) + (0.25×1.0) + (0.35×0.61) = 0.8635
-      modifier   = 1.00
-      final      = 0.86
-
-    Worked example — unrequested live version:
-      candidate: { title: "Painted Skies (Live)", artist: "Elaine", popularity: 40 }
-
-      title      ≈ 0.79  (live suffix degrades similarity)
-      artist     = 1.00
-      popularity = 0.40
-      weighted   = (0.40×0.79) + (0.25×1.00) + (0.35×0.40) = 0.716
-      modifier   = 0.60
-      final      ≈ 0.43
+    candidate keys:   title, artist, artists, rank
     """
-    t  = score_title(parsed_song["title"], candidate["title"])
-    a  = score_artist(
-        parsed_song.get("artist"),
-        candidate.get("artist"),
-        candidate.get("artists"),
-    )
-    p  = score_popularity(candidate.get("popularity", 0))
+    parsed_title  = parsed_song["title"]
+    parsed_artist = parsed_song.get("artist")
+
+    t = score_title(parsed_title, candidate["title"])
+    if not parsed_artist and _covers_free_text(parsed_title, candidate):
+        t = 1.0
+    a = score_artist(parsed_artist, candidate.get("artist"), candidate.get("artists"))
+    r = score_rank(candidate.get("rank", 0))
     mf = score_modifier_factor(
-        candidate.get("is_live", False),
-        candidate.get("is_remix", False),
-        parsed_song.get("raw_text"),
+        candidate["title"],
+        candidate.get("artists"),
+        requested_tags(*split_title(parsed_title)[1])
+        | requested_tags(parsed_song.get("raw_text")),
     )
 
-    weighted = (W_TITLE * t) + (W_ARTIST * a) + (W_POPULARITY * p)
-    final    = round(weighted * mf, 4)
+    if parsed_artist:
+        weighted = (W_TITLE * t) + (W_ARTIST * a) + (W_RANK * r)
+    else:
+        weighted = (W_TITLE_ONLY * t) + (W_RANK_ONLY * r)
+    final = weighted * mf
+
+    if t < 0.45:
+        final = min(final, REVIEW_FLOOR - 0.01)
+    elif t < 0.75 or (parsed_artist and a < 0.5):
+        final = min(final, AUTO_ACCEPT_THRESHOLD - 0.01)
 
     return ScoreBreakdown(
         title=t,
         artist=a,
-        popularity=p,
+        rank=r,
         modifier_factor=mf,
-        final=final,
+        final=round(final, 4),
     )
 
 
