@@ -14,20 +14,12 @@ export default function SummaryStickyBar({
   totalReviews = 0,
   onConfirm,
   onSelectAllHighest,
-  hasPlaylist = true,
   playlistName = 'Untitled Playlist',
 }) {
   const canConfirm = reviewPendingCount === 0;
   
-  // Display target playlist context text
-  const playlistContext = hasPlaylist ? 'Selected playlist' : 'New playlist';
-
   // Compute insights
   const resolvedReviews = totalReviews - reviewPendingCount;
-  const insightText = totalReviews > 0 
-    ? `${resolvedReviews} of ${totalReviews} reviewed` 
-    : 'All matched automatically';
-
   // Compute completion percentage
   const completionPct = totalReviews > 0 
     ? Math.round((resolvedReviews / totalReviews) * 100) 

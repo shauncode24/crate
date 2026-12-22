@@ -33,8 +33,8 @@ export default function ResultChipsGrid({ resolveResults = [], resolveState }) {
           const tooltip = `${titleText}${artistText} (${status})`;
 
           // Determine icon and class name
-          let icon = null;
-          let statusClass = '';
+          let icon;
+          let statusClass;
 
           if (status === 'auto') {
             statusClass = 'resolve-chip--auto';

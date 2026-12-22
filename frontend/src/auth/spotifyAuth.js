@@ -18,6 +18,7 @@ const SCOPES = [
 
 const TOKEN_STORAGE_KEY = 'crate_spotify_tokens';
 const VERIFIER_STORAGE_KEY = 'crate_pkce_verifier';
+const STATE_STORAGE_KEY = 'crate_oauth_state';
 
 // ---------- Step 1-2: start login ----------
 
@@ -25,14 +26,15 @@ export async function loginWithSpotify() {
   const codeVerifier = generateCodeVerifier();
   const codeChallenge = await generateCodeChallenge(codeVerifier);
 
-  console.log("CLIENT_ID: ", CLIENT_ID);
-console.log("REDIRECT_URI: ", REDIRECT_URI);
-
   // sessionStorage (not localStorage) is intentional: the verifier only
   // needs to survive this one redirect round-trip, not persist forever.
   sessionStorage.setItem(VERIFIER_STORAGE_KEY, codeVerifier);
 
+  const state = generateCodeVerifier(32);
+  sessionStorage.setItem(STATE_STORAGE_KEY, state);
+
   const params = new URLSearchParams({
+    state,
     client_id: CLIENT_ID,
     response_type: 'code',
     redirect_uri: REDIRECT_URI,
@@ -59,6 +61,11 @@ export async function handleAuthCallback() {
   }
   if (!code) {
     return false;
+  }
+
+  if (params.get('state') !== sessionStorage.getItem(STATE_STORAGE_KEY)) {
+    window.history.replaceState({}, document.title, '/');
+    throw new Error('Login response did not match this session. Please log in again.');
   }
 
   const codeVerifier = sessionStorage.getItem(VERIFIER_STORAGE_KEY);
@@ -90,6 +97,7 @@ export async function handleAuthCallback() {
   const data = await response.json();
   saveTokens(data);
   sessionStorage.removeItem(VERIFIER_STORAGE_KEY);
+  sessionStorage.removeItem(STATE_STORAGE_KEY);
 
   // Clean ?code=... out of the address bar so it can't be reused/leaked.
   window.history.replaceState({}, document.title, '/callback');
@@ -113,7 +121,12 @@ function saveTokens({ access_token, refresh_token, expires_in }) {
 
 export function getTokens() {
   const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
-  return raw ? JSON.parse(raw) : null;
+  try {
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    return null;
+  }
 }
 
 export function clearTokens() {
@@ -141,6 +154,8 @@ async function refreshAccessToken(refreshToken) {
 
   if (!response.ok) {
     const text = await response.text();
+    // invalid_grant: the refresh token is dead, so drop it and force a new login.
+    if (response.status === 400) clearTokens();
     throw new Error(`Token refresh failed: ${response.status} ${text}`);
   }
 
@@ -151,7 +166,7 @@ async function refreshAccessToken(refreshToken) {
 
 // ---------- The function everything else should call ----------
 
-export async function getValidAccessToken() {
+export async function getValidAccessToken({ forceRefresh = false } = {}) {
   const tokens = getTokens();
   if (!tokens) {
     throw new Error('Not logged in — call loginWithSpotify() first.');
@@ -160,7 +175,7 @@ export async function getValidAccessToken() {
   // Refresh a bit early (60s buffer) so a request never lands right on
   // the edge of expiry.
   const expiringSoon = Date.now() > tokens.expires_at - 60_000;
-  if (!expiringSoon) {
+  if (!expiringSoon && !forceRefresh) {
     return tokens.access_token;
   }
 

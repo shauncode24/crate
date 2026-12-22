@@ -4,12 +4,11 @@ import SearchProgressCard from './resolve/SearchProgressCard.jsx';
 import MatchStatusGrid from './resolve/MatchStatusGrid.jsx';
 import ImportSettingsCard from './resolve/ImportSettingsCard.jsx';
 import ExtractedSongsPanel from './resolve/ExtractedSongsPanel.jsx';
-import ResultChipsGrid from './resolve/ResultChipsGrid.jsx';
 
 /**
  * Step2Resolve — Spotify batch-search and playlist-selector screen.
  * Orchestrates SearchProgressCard, MatchStatusGrid, ImportSettingsCard, 
- * ExtractedSongsPanel, and ResultChipsGrid.
+ * and ExtractedSongsPanel.
  */
 export default function Step2Resolve({
   songs,
@@ -25,6 +24,7 @@ export default function Step2Resolve({
   customPlaylistId,
   deduplicateEnabled,
   checkingDuplicates,
+  duplicateError,
   onResolveAll,
   onPlaylistChange,
   onCustomPlaylistChange,
@@ -75,6 +75,7 @@ export default function Step2Resolve({
           customPlaylistId={customPlaylistId}
           deduplicateEnabled={deduplicateEnabled}
           checkingDuplicates={checkingDuplicates}
+          duplicateError={duplicateError}
           onPlaylistChange={onPlaylistChange}
           onCustomPlaylistChange={onCustomPlaylistChange}
           onDeduplicateChange={onDeduplicateChange}

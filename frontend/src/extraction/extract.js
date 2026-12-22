@@ -3,6 +3,7 @@
 // Returns: { songs: [{title, artist, rawText, parseMethod}], playlistName, playlistDescription }
 
 import mockSongs from './mockSongs.json';
+import { backendError } from '../lib/apiError.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000';
 
@@ -44,10 +45,7 @@ export async function extractSongs(rawText) {
     body: JSON.stringify({ raw_text: rawText }),
   });
 
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail ?? `Backend error ${res.status}`);
-  }
+  if (!res.ok) throw await backendError(res);
 
   const data = await res.json();
   // Real LLM backend always uses the LLM path

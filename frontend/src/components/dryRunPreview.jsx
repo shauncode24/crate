@@ -6,46 +6,15 @@ import ReviewTrackSection from './import/review/ReviewTrackSection.jsx';
 
 
 /**
- * ConfirmedState
- * Renders fallback view after the user confirms.
- */
-function ConfirmedState({ readyCount, onBack }) {
-  return (
-    <div className="drp-confirmed">
-      <div className="drp-confirmed__icon" style={{ marginBottom: '16px' }}>
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" className="bi bi-music-note-beamed" viewBox="0 0 16 16" style={{ color: 'var(--brand)' }}>
-          <path d="M6 13c0 1.105-1.12 2-2.5 2S1 14.105 1 13s1.12-2 2.5-2 2.5.896 2.5 2m9-2c0 1.105-1.12 2-2.5 2s-2.5-.895-2.5-2 1.12-2 2.5-2 2.5.895 2.5 2"/>
-          <path fillRule="evenodd" d="M14 11V2h1v9zM6 3v10H5V3z"/>
-          <path d="M5 2.905a1 1 0 0 1 .9-.995l8-.8a1 1 0 0 1 1.1.995V3L5 4z"/>
-        </svg>
-      </div>
-      <h2 className="drp-confirmed__title">
-        {readyCount} track{readyCount !== 1 ? 's' : ''} queued for import
-      </h2>
-      <p className="drp-confirmed__subtitle">
-        Playlist write coming in Phase 10 — commit pipeline
-      </p>
-      {onBack && (
-        <button className="drp-confirmed__back" onClick={onBack}>
-          ← Back to resolver
-        </button>
-      )}
-    </div>
-  );
-}
-
-/**
  * DryRunPreview
  * Orchestrates SummaryStickyBar, ReviewTrackSection, AutoMatchedSection, and bottom banner.
  */
 export default function DryRunPreview({
   resolvedMatches = [],
   onConfirm,
-  onBack,
   onManualSearch,
   exactTrackIds = [],
   nearDuplicateTrackIds = {},
-  hasPlaylist = true,
   playlistName = 'Untitled Playlist',
 }) {
   const [dismissMissingBanner, setDismissMissingBanner] = useState(false);
@@ -243,7 +212,6 @@ export default function DryRunPreview({
         totalReviews={reviewItems.length}
         onConfirm={handleConfirm}
         onSelectAllHighest={handleSelectAllHighest}
-        hasPlaylist={hasPlaylist}
         playlistName={playlistName}
       />
 

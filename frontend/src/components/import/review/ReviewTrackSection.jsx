@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { formatErrorMessage } from '../../../lib/errors.js';
 
 // Compact option thumbnail helper
@@ -18,12 +18,8 @@ function ms(durationMs) {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-/**
- * ReviewTrackSection
- * One-at-a-time wizard interface allowing the user to select matches
- * or search manually. Flanked by absolute arrows.
- */
-export default function ReviewTrackSection({
+/** One review card. Remounted per track (by key), so its state starts fresh. */
+function ReviewCard({
   items = [],
   activeReviewIndex = 0,
   setActiveReviewIndex,
@@ -35,24 +31,6 @@ export default function ReviewTrackSection({
   nearDuplicateTrackIds = {},
 }) {
   const activeItem = items[activeReviewIndex];
-
-  // If there are no tracks needing review, render a success screen
-  if (!activeItem) {
-    return (
-      <div className="review-wizard-empty">
-        <span className="review-wizard-empty__icon" style={{ color: 'var(--brand)', display: 'inline-flex', marginBottom: '8px' }}>
-          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" className="bi bi-check-circle" viewBox="0 0 16 16">
-            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
-            <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>
-          </svg>
-        </span>
-        <h3 className="review-wizard-empty__title">All Caught Up!</h3>
-        <p className="review-wizard-empty__subtitle">
-          All ambiguous Spotify matches have been resolved. You can now confirm the import.
-        </p>
-      </div>
-    );
-  }
 
   const { match, originalIndex } = activeItem;
   const selection = reviewState[originalIndex];
@@ -68,15 +46,6 @@ export default function ReviewTrackSection({
   const [manualLoading, setManualLoading] = useState(false);
   const [manualError, setManualError] = useState(null);
   const [manualNotice, setManualNotice] = useState(null);
-
-  // Sync options when active track changes in wizard
-  useEffect(() => {
-    setOptions(initialOptions);
-    setManualOpen(false);
-    setManualText('');
-    setManualError(null);
-    setManualNotice(null);
-  }, [originalIndex, match]);
 
   const isSkipSelected = Boolean(selection?.skipped);
   const isResolved = Boolean(selection?.resolved);
@@ -411,4 +380,33 @@ export default function ReviewTrackSection({
       </div>
     </div>
   );
+}
+
+/**
+ * ReviewTrackSection
+ * One-at-a-time wizard interface allowing the user to select matches
+ * or search manually. Flanked by absolute arrows.
+ */
+export default function ReviewTrackSection(props) {
+  const activeItem = props.items?.[props.activeReviewIndex ?? 0];
+
+  // If there are no tracks needing review, render a success screen
+  if (!activeItem) {
+    return (
+      <div className="review-wizard-empty">
+        <span className="review-wizard-empty__icon" style={{ color: 'var(--brand)', display: 'inline-flex', marginBottom: '8px' }}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" className="bi bi-check-circle" viewBox="0 0 16 16">
+            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+            <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>
+          </svg>
+        </span>
+        <h3 className="review-wizard-empty__title">All Caught Up!</h3>
+        <p className="review-wizard-empty__subtitle">
+          All ambiguous Spotify matches have been resolved. You can now confirm the import.
+        </p>
+      </div>
+    );
+  }
+
+  return <ReviewCard key={activeItem.originalIndex} {...props} />;
 }

@@ -24,6 +24,7 @@ export default function ImportPage({ isLoggedIn, profile, onLogout }) {
     loadingPlaylists,
     deduplicateEnabled,
     checkingDuplicates,
+    duplicateError,
     pendingMatches,
     exactTrackIds,
     nearDuplicateTrackIds,
@@ -40,8 +41,6 @@ export default function ImportPage({ isLoggedIn, profile, onLogout }) {
     setSuggestedName,
     setSuggestedDesc,
     setPendingMatches,
-    setActiveStep,
-    setDoneSteps,
 
     handleExtracted,
     handleResolveAll,
@@ -78,6 +77,7 @@ export default function ImportPage({ isLoggedIn, profile, onLogout }) {
             customPlaylistId={customPlaylistId}
             deduplicateEnabled={deduplicateEnabled}
             checkingDuplicates={checkingDuplicates}
+            duplicateError={duplicateError}
             onResolveAll={handleResolveAll}
             onPlaylistChange={setSelectedPlaylistId}
             onCustomPlaylistChange={setCustomPlaylistId}
@@ -103,7 +103,6 @@ export default function ImportPage({ isLoggedIn, profile, onLogout }) {
             exactTrackIds={exactTrackIds}
             nearDuplicateTrackIds={nearDuplicateTrackIds}
             onManualSearch={handleManualSearch}
-            onBack={() => { setActiveStep('resolve'); setDoneSteps(prev => prev.filter(s => s !== 'preview')); }}
             onConfirmAll={matches => setPendingMatches(matches)}
             onFinalizeImport={handleConfirm}
             setSuggestedName={setSuggestedName}

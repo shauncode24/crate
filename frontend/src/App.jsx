@@ -8,26 +8,33 @@ import {
 } from './auth/spotifyAuth.js';
 
 import WelcomeScreen from './components/welcome/WelcomeScreen.jsx';
-import SongsInput        from './components/songsInput.jsx';
-import ResolverPlayground from './components/resolverPlayground.jsx';
-import ImportPipeline    from './components/importPipeline.jsx';
+// The playground component is unused, but live screens rely on its :root and
+// .resolve-btn styles.
+import './components/resolverPlayground.css';
 import './App.css';
 import ImportPage from './pages/ImportPage.jsx';
 import { formatErrorMessage } from './lib/errors.js';
 
-const TABS = [
-  { id: 'import',   label: 'Import'   },
-  { id: 'parser',   label: 'Parser'   },
-  { id: 'resolver', label: 'Resolver' },
-];
-
 let isAuthCallbackStarted = false;
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('import');
   const [authStatus, setAuthStatus] = useState('checking'); // checking | logged-in | logged-out | error
   const [profile, setProfile]       = useState(null);
   const [error, setError]           = useState(null);
+
+  async function handleFetchProfile() {
+    setError(null);
+    try {
+      const token = await getValidAccessToken();
+      const res = await fetch('https://api.spotify.com/v1/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(`Spotify returned ${res.status}`);
+      setProfile(await res.json());
+    } catch (err) {
+      setError(formatErrorMessage(err));
+    }
+  }
 
   useEffect(() => {
     async function init() {
@@ -55,20 +62,6 @@ export default function App() {
     }
     init();
   }, []);
-
-  async function handleFetchProfile() {
-    setError(null);
-    try {
-      const token = await getValidAccessToken();
-      const res = await fetch('https://api.spotify.com/v1/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(`Spotify returned ${res.status}`);
-      setProfile(await res.json());
-    } catch (err) {
-      setError(formatErrorMessage(err));
-    }
-  }
 
   function handleLogout() {
     isAuthCallbackStarted = false;

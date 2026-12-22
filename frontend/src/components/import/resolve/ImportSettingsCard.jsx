@@ -12,6 +12,7 @@ export default function ImportSettingsCard({
   customPlaylistId = '',
   deduplicateEnabled = true,
   checkingDuplicates = false,
+  duplicateError = null,
   onPlaylistChange,
   onCustomPlaylistChange,
   onDeduplicateChange,
@@ -49,7 +50,7 @@ export default function ImportSettingsCard({
                   <option value="custom">Enter Playlist ID manually</option>
                   {playlists.map((pl) => (
                     <option key={pl.id} value={pl.id}>
-                      {pl.name} ({pl.tracks?.total ?? 0} tracks)
+                      {pl.name} ({pl.items?.total ?? pl.tracks?.total ?? 0} tracks)
                     </option>
                   ))}
                 </select>
@@ -65,7 +66,7 @@ export default function ImportSettingsCard({
                   <input
                     type="text"
                     className="resolve-input"
-                    placeholder="Paste Spotify Playlist ID"
+                    placeholder="Paste Spotify playlist link or ID"
                     value={customPlaylistId}
                     onChange={(e) => onCustomPlaylistChange(e.target.value.trim())}
                   />
@@ -77,7 +78,7 @@ export default function ImportSettingsCard({
                   ? 'To find the ID, copy the Spotify playlist link and extract the characters after "/playlist/" (e.g., 37i9dQZF1DXcBWIGgo7BmE).'
                   : selectedPlaylistId
                   ? 'Matched tracks will be appended directly to your selected existing playlist.'
-                  : 'Crate will create a brand new public playlist in your Spotify account with your matched tracks.'}
+                  : 'Crate will create a brand new private playlist in your Spotify account with your matched tracks.'}
               </p>
             </div>
           )}
@@ -96,6 +97,12 @@ export default function ImportSettingsCard({
             <span className="resolve-checkbox-text">Check for duplicates before importing</span>
           </label>
         </div>
+
+        {duplicateError && (
+          <p className="resolve-field__help-text" role="alert" style={{ color: 'var(--danger)' }}>
+            {duplicateError}
+          </p>
+        )}
 
         {/* Action Button */}
         <div className="resolve-settings-card__actions">

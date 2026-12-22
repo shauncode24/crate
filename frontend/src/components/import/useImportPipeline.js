@@ -1,24 +1,19 @@
 import { useState, useCallback, useEffect } from 'react';
 import { getValidAccessToken } from '../../auth/spotifyAuth.js';
-import { resolveSongsStream, commitToPlaylist, buildImportReport, summarizeRun, resolveSongs } from '../../api/resolveApi.js';
+import { resolveSongsStream, resolveSongs } from '../../api/resolveApi.js';
+import {
+  commitToPlaylist,
+  createPlaylist,
+  fetchPlaylistTracks,
+  listWritablePlaylists,
+  parsePlaylistId,
+} from '../../api/spotifyApi.js';
+import { applyRetryResult, assignRawText, buildImportReport, summarizeRun } from '../../lib/report.js';
+import { backendError } from '../../lib/apiError.js';
 import { formatErrorMessage } from '../../lib/errors.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000';
-
-async function fetchPlaylistTracks(playlistId, token) {
-  let tracks = [];
-  let url = `https://api.spotify.com/v1/playlists/${playlistId}/tracks?fields=next,items(track(id,name,artists(name)))&limit=100`;
-  while (url) {
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) throw new Error(`Failed to fetch playlist tracks: ${res.statusText}`);
-    const data = await res.json();
-    for (const item of (data.items ?? [])) {
-      if (item.track) tracks.push({ id: item.track.id, title: item.track.name, artist: item.track.artists?.[0]?.name ?? '' });
-    }
-    url = data.next;
-  }
-  return tracks;
-}
+const RESOLVE_BATCH_SIZE = 100;   // backend limit per request
 
 export function useImportPipeline({ isLoggedIn }) {
   // ── Step 1: extracted songs ───────────────────────────────────────────────
@@ -32,7 +27,6 @@ export function useImportPipeline({ isLoggedIn }) {
   const [resolveResults, setResolveResults] = useState([]);
   const [batchProgress, setBatchProgress] = useState({ completed: 0, total: 0 });
   const [retryNotice, setRetryNotice] = useState(null);
-  const [sessionLogs, setSessionLogs] = useState([]);
   const [runMetrics, setRunMetrics] = useState(null);
 
   // ── Step 2: playlist selection ────────────────────────────────────────────
@@ -42,6 +36,7 @@ export function useImportPipeline({ isLoggedIn }) {
   const [loadingPlaylists, setLoadingPlaylists] = useState(false);
   const [deduplicateEnabled, setDeduplicateEnabled] = useState(true);
   const [checkingDuplicates, setCheckingDuplicates] = useState(false);
+  const [duplicateError, setDuplicateError] = useState(null);
 
   // ── Step 3: preview ───────────────────────────────────────────────────────
   const [pendingMatches, setPendingMatches] = useState(null);
@@ -68,11 +63,15 @@ export function useImportPipeline({ isLoggedIn }) {
     setResolveState('idle');
     setResolveResults([]);
     setImportReport(null);
-    setSessionLogs([]);
     setRunMetrics(null);
     setExactTrackIds([]);
     setNearDuplicateTrackIds({});
     setExistingTrackIds(new Set());
+    setSelectedPlaylistId('');
+    setCustomPlaylistId('');
+    setDuplicateError(null);
+    setResolveError(null);
+    setCommitState('idle');
   }, []);
 
   // ── Load playlists when resolution completes ──────────────────────────────
@@ -82,9 +81,7 @@ export function useImportPipeline({ isLoggedIn }) {
       if (!isLoggedIn) return;
       setLoadingPlaylists(true);
       try {
-        const token = await getValidAccessToken();
-        const res = await fetch('https://api.spotify.com/v1/me/playlists?limit=50', { headers: { Authorization: `Bearer ${token}` } });
-        if (res.ok) setPlaylists((await res.json()).items ?? []);
+        setPlaylists(await listWritablePlaylists());
       } catch (err) { console.error('Failed to load playlists:', err); }
       finally { setLoadingPlaylists(false); }
     }
@@ -94,8 +91,7 @@ export function useImportPipeline({ isLoggedIn }) {
   // ── Handler: Step1 extracted ──────────────────────────────────────────────
   const handleExtracted = useCallback((rawText, result) => {
     const { songs: extracted, playlistName, playlistDescription } = result;
-    const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
-    setSongs(extracted.map((song, i) => ({ ...song, rawText: lines[i] ?? rawText })));
+    setSongs(assignRawText(extracted, rawText));
     setSuggestedName(playlistName || '');
     setSuggestedDesc(playlistDescription || '');
     setResolveState('idle');
@@ -114,41 +110,45 @@ export function useImportPipeline({ isLoggedIn }) {
     setRetryNotice(null);
     setBatchProgress({ completed: 0, total: songs.length });
     setResolveResults([]);
-    setSessionLogs([]);
     setRunMetrics(null);
 
     const collectedLogs = [];
     let totalRetries = 0;
 
     try {
-      const token = await getValidAccessToken();
       const results = new Array(songs.length).fill(null);
 
-      await resolveSongsStream(songs, token, (event) => {
-        if (event.type === 'progress') setBatchProgress({ completed: event.completed, total: event.total });
-        if (event.type === 'retry') {
-          totalRetries += 1;
-          setRetryNotice(event);
-          setTimeout(() => setRetryNotice(cur => cur === event ? null : cur), event.waitSeconds * 1000);
-        }
-        if (event.type === 'result') {
-          const r = event.result;
-          results[event.index] = r;
-          if (r) collectedLogs[event.index] = {
-            rawText:           r.parsedSong?.rawText ?? r.parsedSong?.title ?? '',
-            queryRung:         r.queryRung ?? (r.fromCache ? 'cache' : 'search'),
-            topCandidateScore: r.chosen?.score?.final ?? (r.topCandidates?.[0]?.score?.final ?? 0),
-            cacheHit:          Boolean(r.fromCache),
-            latencyMs:         r.latencyMs ?? 0,
-          };
-          setResolveResults([...results]);
-        }
-        if (event.type === 'done') setResolveResults(event.results);
-      }, null);
+      for (let offset = 0; offset < songs.length; offset += RESOLVE_BATCH_SIZE) {
+        const batch = songs.slice(offset, offset + RESOLVE_BATCH_SIZE);
+        const token = await getValidAccessToken();
+        let finished = false;
 
-      const logs = collectedLogs.filter(Boolean);
-      setSessionLogs(logs);
-      setRunMetrics(summarizeRun(logs, songs, totalRetries));
+        await resolveSongsStream(batch, token, (event) => {
+          if (event.type === 'error') throw new Error(event.message);
+          if (event.type === 'progress') setBatchProgress({ completed: offset + event.completed, total: songs.length });
+          if (event.type === 'retry') {
+            totalRetries += 1;
+            setRetryNotice(event);
+            setTimeout(() => setRetryNotice(cur => cur === event ? null : cur), event.waitSeconds * 1000);
+          }
+          if (event.type === 'result') {
+            const r = event.result;
+            const index = offset + event.index;
+            results[index] = r;
+            if (r) collectedLogs[index] = {
+              topCandidateScore: r.allCandidates?.[0]?.score?.final ?? 0,
+              cacheHit:          Boolean(r.fromCache),
+              latencyMs:         r.latencyMs ?? 0,
+            };
+            setResolveResults([...results]);
+          }
+          if (event.type === 'done') finished = true;
+        });
+
+        if (!finished) throw new Error('The search was interrupted. Please try again.');
+      }
+
+      setRunMetrics(summarizeRun(collectedLogs.filter(Boolean), songs, totalRetries));
       setResolveState('done');
       setDoneSteps(prev => [...prev.filter(s => s !== 'resolve'), 'resolve']);
     } catch (err) {
@@ -169,49 +169,77 @@ export function useImportPipeline({ isLoggedIn }) {
 
   // ── Handler: Step2 → Step3 transition (runs duplicate check) ─────────────
   const enterPreview = useCallback(async () => {
-    const playlistId = selectedPlaylistId === 'custom' ? customPlaylistId : selectedPlaylistId;
+    const playlistId = selectedPlaylistId === 'custom' ? parsePlaylistId(customPlaylistId) : selectedPlaylistId;
+    setDuplicateError(null);
+    if (selectedPlaylistId === 'custom' && !playlistId) {
+      setDuplicateError('That is not a valid playlist link or ID.');
+      return;
+    }
+
+    // Drop flags left over from a previous check against another playlist.
+    const clean = resolveResults.map(m => {
+      if (!m) return m;
+      const copy = { ...m };
+      delete copy.isDuplicate;
+      delete copy.duplicateReason;
+      delete copy.duplicateWarning;
+      return copy;
+    });
+
+    const goToPreview = () => {
+      setActiveStep('preview');
+      setDoneSteps(prev => [...new Set([...prev, 'resolve'])]);
+    };
 
     if (!playlistId || !deduplicateEnabled) {
+      setResolveResults(clean);
       setExactTrackIds([]);
       setNearDuplicateTrackIds({});
       setExistingTrackIds(new Set());
-      setActiveStep('preview');
-      setDoneSteps(prev => [...new Set([...prev, 'resolve'])]);
+      goToPreview();
       return;
     }
 
     setCheckingDuplicates(true);
     try {
+      const existingTracks = await fetchPlaylistTracks(playlistId);
       const token = await getValidAccessToken();
-      const existingTracks = await fetchPlaylistTracks(playlistId, token);
       const res = await fetch(`${API_BASE}/api/resolve/check-duplicates`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ resolvedMatches: resolveResults, existingTracks }),
+        body: JSON.stringify({ resolvedMatches: clean, existingTracks }),
       });
-      if (!res.ok) throw new Error('Duplicate check failed.');
+      if (!res.ok) throw await backendError(res);
       const dupData = await res.json();
       setExactTrackIds(dupData.exactTrackIds ?? []);
       setNearDuplicateTrackIds(dupData.nearDuplicateTrackIds ?? {});
       const exactSet = new Set(dupData.exact);
       const nearMap  = new Map(Object.entries(dupData.nearDuplicate).map(([k, v]) => [Number(k), v]));
-      setResolveResults(prev => prev.map((m, i) => {
+      setResolveResults(clean.map((m, i) => {
         if (!m) return null;
         if (exactSet.has(i)) return { ...m, isDuplicate: true, duplicateReason: 'exact' };
         if (nearMap.has(i)) return { ...m, duplicateWarning: `Already in playlist as "${nearMap.get(i)}"` };
         return m;
       }));
-      setExistingTrackIds(new Set(existingTracks.map(t => t.id).filter(Boolean)));
+      setExistingTrackIds(new Set(existingTracks.map(t => t.id)));
+      goToPreview();
     } catch (err) {
       console.error('Duplicate check error:', err);
-      setExactTrackIds([]);
-      setNearDuplicateTrackIds({});
+      setDuplicateError(`Duplicate check failed: ${formatErrorMessage(err)} Untick the check to continue without it.`);
     } finally {
       setCheckingDuplicates(false);
-      setActiveStep('preview');
-      setDoneSteps(prev => [...new Set([...prev, 'resolve'])]);
     }
   }, [selectedPlaylistId, customPlaylistId, deduplicateEnabled, resolveResults]);
+
+  // Returns the target playlist, creating a new one the first time.
+  const ensurePlaylist = useCallback(async () => {
+    const existing = selectedPlaylistId === 'custom' ? parsePlaylistId(customPlaylistId) : selectedPlaylistId;
+    if (existing) return existing;
+    const name = suggestedName.trim() || `Crate Import — ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    const playlistId = await createPlaylist(name, suggestedDesc.trim() || 'Imported via Crate');
+    setSelectedPlaylistId(playlistId);
+    return playlistId;
+  }, [selectedPlaylistId, customPlaylistId, suggestedName, suggestedDesc]);
 
   // ── Handler: Step3 finalize import (Spotify write) ────────────────────────
   const handleConfirm = useCallback(async (matches) => {
@@ -219,87 +247,44 @@ export function useImportPipeline({ isLoggedIn }) {
     setCommitState('running');
     setActiveStep('report');
 
-    const activeMatches  = (matches ?? []).filter(m => m && m.status !== 'skipped' && m.chosen?.id);
-    const tracksToCommit = activeMatches.filter(m => !existingTrackIds.has(m.chosen.id));
-    const duplicateInfo  = { exactTrackIds, nearDuplicateTrackIds };
+    const duplicateInfo = { exactTrackIds, nearDuplicateTrackIds, existingTrackIds };
+    const uris = (matches ?? [])
+      .filter(m => m && m.status !== 'skipped' && m.chosen?.id && !existingTrackIds.has(m.chosen.id))
+      .map(m => m.chosen.uri || `spotify:track:${m.chosen.id}`);
 
-    if (tracksToCommit.length === 0) {
-      setImportReport(buildImportReport(matches, duplicateInfo, { succeededChunks: [], failedChunks: [] }));
-      setCommitState('done');
-      return;
-    }
-
-    const commitItems = tracksToCommit.map(m => ({
-      ...m.chosen,
-      uri:    m.chosen.uri || `spotify:track:${m.chosen.id}`,
-      title:  m.chosen.title,
-      artist: m.chosen.artists || m.chosen.artist || 'Unknown Artist',
-    }));
-
-    try {
-      const token = await getValidAccessToken();
-      let playlistId = selectedPlaylistId === 'custom' ? customPlaylistId : selectedPlaylistId;
-
-      if (!playlistId) {
-        const userRes = await fetch('https://api.spotify.com/v1/me', { headers: { Authorization: `Bearer ${token}` } });
-        if (!userRes.ok) throw new Error('Could not retrieve Spotify profile.');
-        const { id: userId } = await userRes.json();
-        const finalName = suggestedName.trim() || `Crate Import — ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-        const finalDesc = suggestedDesc.trim() || 'Imported via Crate';
-        const plRes = await fetch(`https://api.spotify.com/v1/users/${userId}/playlists`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ name: finalName, description: finalDesc, public: false }),
-        });
-        if (!plRes.ok) throw new Error('Failed to create new playlist on Spotify.');
-        const plData = await plRes.json();
-        playlistId = plData.id;
-        setSelectedPlaylistId(playlistId);
+    let result = { succeededChunks: [], failedChunks: [] };
+    if (uris.length > 0) {
+      try {
+        result = await commitToPlaylist(await ensurePlaylist(), uris);
+      } catch (err) {
+        console.error('Commit failed:', err);
+        result.failedChunks = Array.from(
+          { length: Math.ceil(uris.length / 100) },
+          (_, index) => ({ index, error: err.message || 'Network error' }),
+        );
       }
-
-      const uris = commitItems.map(item => item.uri);
-      const result = await commitToPlaylist(token, playlistId, uris);
-      setImportReport(buildImportReport(matches, duplicateInfo, result));
-      setCommitState('done');
-    } catch (err) {
-      console.error('Commit failed:', err);
-      const totalChunks = Math.ceil(commitItems.length / 100);
-      setImportReport(buildImportReport(matches, duplicateInfo, {
-        succeededChunks: [],
-        failedChunks: Array.from({ length: totalChunks }, (_, c) => ({ index: c, error: err.message || 'Network error' })),
-      }));
-      setCommitState('done');
     }
-  }, [existingTrackIds, exactTrackIds, nearDuplicateTrackIds, selectedPlaylistId, customPlaylistId, suggestedName, suggestedDesc]);
+    setImportReport(buildImportReport(matches, duplicateInfo, result));
+    setCommitState('done');
+  }, [existingTrackIds, exactTrackIds, nearDuplicateTrackIds, ensurePlaylist]);
 
   // ── Handler: Step4 retry failed chunks ───────────────────────────────────
   const handleRetryFailed = useCallback(async () => {
     if (!importReport || importReport.failed.length === 0) return;
     setCommitState('running');
-    const retryItems = [...importReport.failed];
-    const uris = retryItems.map(item => item.uri);
-    const chunkSize = 100;
     try {
-      const token = await getValidAccessToken();
-      const playlistId = selectedPlaylistId === 'custom' ? customPlaylistId : selectedPlaylistId;
-      const result = await commitToPlaylist(token, playlistId, uris);
-      const newlySucceeded = result.succeededChunks.flatMap(idx => retryItems.slice(idx * chunkSize, idx * chunkSize + chunkSize));
-      const newlyFailed    = result.failedChunks.flatMap(f => retryItems.slice(f.index * chunkSize, f.index * chunkSize + chunkSize).map(item => ({ ...item, error: f.error })));
-      setImportReport(prev => !prev ? null : {
-        ...prev,
-        added:  [...prev.added, ...newlySucceeded],
-        failed: newlyFailed,
-        counts: { ...prev.counts, added: prev.added.length + newlySucceeded.length, failed: newlyFailed.length },
-      });
+      const playlistId = await ensurePlaylist();
+      const result = await commitToPlaylist(playlistId, importReport.failed.map(item => item.uri));
+      setImportReport(applyRetryResult(importReport, result));
     } catch (err) {
       console.error('Retry failed:', err);
-      setImportReport(prev => !prev ? null : { ...prev, failed: prev.failed.map(item => ({ ...item, error: err.message || 'Retry error' })) });
+      setImportReport({ ...importReport, failed: importReport.failed.map(item => ({ ...item, error: err.message || 'Retry error' })) });
     } finally {
       setCommitState('done');
     }
-  }, [importReport, selectedPlaylistId, customPlaylistId]);
+  }, [importReport, ensurePlaylist]);
 
-  const resolvedPlaylistId = selectedPlaylistId === 'custom' ? customPlaylistId : selectedPlaylistId;
+  const resolvedPlaylistId = selectedPlaylistId === 'custom' ? parsePlaylistId(customPlaylistId) : selectedPlaylistId;
 
   return {
     songs,
@@ -316,6 +301,7 @@ export function useImportPipeline({ isLoggedIn }) {
     loadingPlaylists,
     deduplicateEnabled,
     checkingDuplicates,
+    duplicateError,
     pendingMatches,
     exactTrackIds,
     nearDuplicateTrackIds,

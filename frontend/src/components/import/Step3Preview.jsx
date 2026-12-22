@@ -15,15 +15,12 @@ export default function Step3Preview({
   exactTrackIds,
   nearDuplicateTrackIds,
   onManualSearch,
-  onBack,
   onConfirmAll,
   onFinalizeImport,
   setSuggestedName,
   setSuggestedDesc,
   setPendingMatches,
 }) {
-  const hasPlaylist = Boolean(selectedPlaylistId && selectedPlaylistId !== 'custom');
-
   if (pendingMatches) {
     return (
       <PlaylistNamingCard
@@ -47,10 +44,8 @@ export default function Step3Preview({
       resolvedMatches={resolveResults}
       onConfirm={onConfirmAll}
       onManualSearch={onManualSearch}
-      onBack={onBack}
       exactTrackIds={exactTrackIds}
       nearDuplicateTrackIds={nearDuplicateTrackIds}
-      hasPlaylist={hasPlaylist}
       playlistName={playlistName}
     />
   );
