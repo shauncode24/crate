@@ -1,5 +1,7 @@
 # Crate: Non-UI Readiness Audit
 
+> A snapshot from before the later improvement phases. Section 9 lists what changed since.
+
 Audit date: 2026-12-23. Audited commit: `8b3c724`. Line numbers in sections 3 and 4 refer to that commit, before any fix.
 
 ## 1. Overall completion estimate: about 60% (excluding UI)
@@ -158,3 +160,29 @@ Sections 1 to 7 describe the repository before the changes.
 - The rate limiter and cache are per process; extraction is limited by IP, not authenticated.
 
 Estimated completion, excluding UI: about **85%**. The rest is live verification, hosting and the decisions above.
+
+## 9. Later improvements
+
+| Check | Result |
+|---|---|
+| `python -m pytest tests` | 54 passed |
+| `npm test` | 20 passed |
+| `npm run test:e2e` | 11 passed (real frontend and backend, fake Spotify and Gemini) |
+| `npm run lint`, `npm run build` | clean |
+
+**Closed since section 8**
+
+- AI routes now require a valid Spotify login, not just a rate limit.
+- Gemini was called for real with a few small lists: the request format, extraction and duplicate check work. Answers took 14 to 45 seconds.
+- Tidy lists and CSV or M3U files are read without Gemini.
+- Manual search for songs that were not found; failed searches are shown separately and can be retried.
+- Logo reduced from 1.4 MB to 5 KB; fonts are self-hosted.
+- Live screens no longer depend on the old playground styles.
+- Security headers for Vercel, tried against the production build; Dockerfile for the backend, built only in CI.
+
+**Still open**
+
+- Rotate the Gemini key, then delete `backend/dev.log` and `backend/dev.log.1`.
+- A real Spotify login, import and duplicate check. Everything on the Spotify side has only run against fakes.
+- Choose backend hosting.
+- Delete the unused files: `importPipeline`, `songsInput`, `resolverPlayground`, `MetricsDashboard`, `ResultChipsGrid`, `ReadyTrackSection`, `mockSongs.json`, the old images, the debug routes and `fault_injection.py`.
