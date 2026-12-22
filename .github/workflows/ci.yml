@@ -22,6 +22,15 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest tests
 
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t crate-backend backend
+      - run: |
+          docker run -d -p 8000:8000 crate-backend
+          curl --fail --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/api/health
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
