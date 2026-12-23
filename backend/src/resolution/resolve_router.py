@@ -5,8 +5,6 @@ POST   /api/resolve            — resolve a list of parsed songs against Spotif
 POST   /api/resolve/stream      — same thing, but streams NDJSON progress/retry
                                    events as it goes (used by the import screen)
 POST   /api/resolve/check-duplicates
-GET    /api/resolve/cache       — cache stats + entries  (ENABLE_DEBUG_ENDPOINTS only)
-DELETE /api/resolve/cache       — wipe the cache         (ENABLE_DEBUG_ENDPOINTS only)
 
 The Spotify OAuth access token must be sent by the frontend in the
 Authorization header:  Authorization: Bearer <access_token>
@@ -16,7 +14,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import StreamingResponse
@@ -28,7 +25,6 @@ from .scorer            import rank_candidates
 from .matcher           import bucket_match
 from .concurrency       import run_with_concurrency, search_with_backoff
 from .duplicates        import check_duplicates
-from .fault_injection   import Simulated429Injector
 from . import match_cache
 
 logger = logging.getLogger(__name__)
@@ -68,23 +64,12 @@ class ResolveRequest(BaseModel):
         return v
 
 
-class StreamResolveRequest(ResolveRequest):
-    # TODO(phase-8-cleanup): test-only fault injection for the concurrency
-    # playground. Never set by production UI code (resolveSongs() in
-    # resolveApi.js never sends this field).
-    simulate429At: int | None = None
-
-
 class ResolveResponse(BaseModel):
     results: list[dict]   # list of ResolvedMatch dicts (opaque to Pydantic)
     cacheStats: dict
 
 
 # ── Shared per-song resolution (used by both /resolve and /resolve/stream) ────
-
-def _debug_enabled() -> bool:
-    return os.environ.get("ENABLE_DEBUG_ENDPOINTS", "").lower() in ("1", "true", "yes")
-
 
 def _error_result(parsed_song: dict, message: str, retries: int) -> dict:
     return {
@@ -102,7 +87,6 @@ async def _resolve_one(
     song: ParsedSong,
     token: str,
     *,
-    resolver: SpotifyResolver | Simulated429Injector | None = None,
     on_retry=None,
 ) -> dict:
     """
@@ -112,7 +96,6 @@ async def _resolve_one(
     status:"error" dict instead of killing the batch. Only SpotifyAuthError
     propagates, because no other song could succeed with that token.
     """
-    resolver = resolver or _resolver
     parsed = {"title": song.title, "artist": song.artist, "raw_text": song.rawText}
     # Echoed back to the client; rawText is shown in the import report.
     parsed_song = {"title": song.title, "artist": song.artist, "rawText": song.rawText}
@@ -131,7 +114,7 @@ async def _resolve_one(
 
     try:
         candidates = await search_with_backoff(
-            resolver, song.title, song.artist, token,
+            _resolver, song.title, song.artist, token,
             max_retries=MAX_RETRIES, on_retry=_track_retry,
         )
         resolved = bucket_match(parsed, rank_candidates(parsed, candidates))
@@ -178,7 +161,7 @@ async def resolve(
 
 @router.post("/resolve/stream")
 async def resolve_stream(
-    body: StreamResolveRequest,
+    body: ResolveRequest,
     authorization: str = Header(..., description="Bearer <spotify_access_token>"),
 ) -> StreamingResponse:
     """
@@ -193,10 +176,6 @@ async def resolve_stream(
     """
     token = bearer_token(authorization)
 
-    resolver = _resolver
-    if body.simulate429At is not None and _debug_enabled():
-        resolver = Simulated429Injector(_resolver, at_index=body.simulate429At)
-
     events: asyncio.Queue = asyncio.Queue()
 
     async def worker(song: ParsedSong, idx: int) -> dict:
@@ -209,7 +188,7 @@ async def resolve_stream(
                 "maxRetries": MAX_RETRIES,
                 "waitSeconds": round(wait_s, 2),
             })
-        result = await _resolve_one(song, token, resolver=resolver, on_retry=on_retry)
+        result = await _resolve_one(song, token, on_retry=on_retry)
         events.put_nowait({"type": "result", "index": idx, "result": result})
         return result
 
@@ -241,26 +220,6 @@ async def resolve_stream(
             runner_task.cancel()   # no-op when finished; stops work if the client left
 
     return StreamingResponse(event_stream(), media_type="application/x-ndjson")
-
-
-def _require_debug() -> None:
-    if not _debug_enabled():
-        raise HTTPException(status_code=404, detail="Not found")
-
-
-@router.get("/resolve/cache", dependencies=[Depends(_require_debug)])
-async def get_cache() -> dict:
-    """Return current cache stats and all stored entries (for the debug panel)."""
-    return {
-        "stats":   match_cache.get_stats(),
-        "entries": match_cache.entries(),
-    }
-
-
-@router.delete("/resolve/cache", status_code=204, dependencies=[Depends(_require_debug)])
-async def clear_cache() -> None:
-    """Wipe the in-memory cache and reset session counters."""
-    match_cache.clear()
 
 
 class CheckDuplicatesRequest(BaseModel):

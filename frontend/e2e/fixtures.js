@@ -3,7 +3,7 @@ import { test as base, expect } from '@playwright/test';
 const API = 'https://api.spotify.com/v1';
 
 /** In-memory stand-in for the Spotify endpoints the browser calls directly. */
-export class FakeSpotify {
+class FakeSpotify {
   created = [];
   added = [];               // [{ playlistId, uris }]
   failWrites = 0;           // fail this many playlist writes with a 500

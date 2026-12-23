@@ -1,7 +1,7 @@
-import CrateLogo from './CrateLogo';
-import Button from '../ui/Button';
-import ThemeToggle from '../ui/ThemeToggle';
-import HelpGuide from '../help/HelpGuide';
+import CrateLogo from './CrateLogo.jsx';
+import Button from '../ui/Button.jsx';
+import ThemeToggle from '../ui/ThemeToggle.jsx';
+import HelpGuide from '../help/HelpGuide.jsx';
 import './WelcomeScreen.css';
 
 /**

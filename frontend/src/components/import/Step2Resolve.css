@@ -96,29 +96,7 @@
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Login hint & search actions */
-.resolve-actions {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  margin-top: 8px;
-}
-
-.resolve-login-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 20px;
-  background: var(--warning-bg);
-  border: 1px solid rgba(255, 164, 43, 0.2);
-  border-radius: var(--radius-md);
-  color: var(--text-h);
-  font-size: 14px;
-}
-
-.resolve-login-hint__icon {
-  font-size: 18px;
-}
+/* Search actions */
 
 .resolve-btn {
   display: inline-flex;
@@ -158,25 +136,10 @@
   line-height: 1.5;
 }
 
-.resolve-alert--warning {
-  background: var(--warning-bg);
-  border: 1px solid rgba(255, 164, 43, 0.25);
-  color: #b45309;
-}
-
-html[data-theme='dark'] .resolve-alert--warning {
-  color: #fbbf24;
-}
-
 .resolve-alert--danger {
   background: var(--danger-bg);
   border: 1px solid rgba(233, 20, 41, 0.25);
   color: var(--danger);
-}
-
-.resolve-alert__icon {
-  flex-shrink: 0;
-  margin-top: 1px;
 }
 
 /* --------------------------------------------------------------------------
@@ -261,12 +224,6 @@ html[data-theme='dark'] .resolve-alert--warning {
 .resolve-status-card--active:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-sm);
-}
-
-.resolve-status-card__content {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .resolve-status-card__number {
@@ -512,12 +469,6 @@ html[data-theme='dark'] .resolve-songs-panel__header:hover {
   background: rgba(255, 255, 255, 0.015);
 }
 
-.resolve-songs-panel__title-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 .resolve-songs-panel__chevron {
   width: 16px;
   height: 16px;
@@ -544,184 +495,12 @@ html[data-theme='dark'] .resolve-songs-panel__header:hover {
   font-weight: 600;
 }
 
-.resolve-songs-panel__repaste {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  transition: all 0.15s ease;
-}
-
-.resolve-songs-panel__repaste:hover {
-  color: var(--text-h);
-  background: var(--border);
-}
-
 .resolve-songs-panel__content {
   border-top: 1px solid var(--border);
   padding: 24px;
   max-height: 280px;
   overflow-y: auto;
   background: var(--bg);
-}
-
-/* Horizontal chip tags layout */
-.resolve-song-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.resolve-song-chip {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-h);
-  transition: all 0.2s ease;
-}
-
-.resolve-song-chip__num {
-  font-size: 11px;
-  color: var(--text-muted);
-  font-weight: 700;
-}
-
-.resolve-song-chip__artist {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.resolve-song-chip--auto {
-  background: rgba(29, 185, 84, 0.08);
-  border-color: rgba(29, 185, 84, 0.3);
-}
-
-.resolve-song-chip--review {
-  background: rgba(255, 164, 43, 0.08);
-  border-color: rgba(255, 164, 43, 0.3);
-}
-
-.resolve-song-chip--notfound {
-  background: rgba(233, 20, 41, 0.06);
-  border-color: rgba(233, 20, 41, 0.25);
-}
-
-.resolve-song-chip--pending {
-  opacity: 0.55;
-  border-style: dashed;
-}
-
-/* --------------------------------------------------------------------------
-   5. Results Grid Card
-   -------------------------------------------------------------------------- */
-
-.resolve-results-card__title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-h);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 20px;
-}
-
-.resolve-results-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
-}
-
-.resolve-chip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg);
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text-h);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.resolve-chip__status-icon {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.resolve-chip__status-icon svg {
-  width: 11px;
-  height: 11px;
-}
-
-.resolve-chip__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.resolve-chip__artist-text {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-/* Specific state designs for result chips */
-.resolve-chip--auto {
-  background: rgba(29, 185, 84, 0.04);
-  border-color: rgba(29, 185, 84, 0.15);
-}
-.resolve-chip--auto .resolve-chip__status-icon {
-  background: var(--brand);
-  color: var(--brand-text);
-}
-
-.resolve-chip--review {
-  background: rgba(255, 164, 43, 0.04);
-  border-color: rgba(255, 164, 43, 0.15);
-}
-.resolve-chip--review .resolve-chip__status-icon {
-  background: var(--warning);
-  color: #ffffff;
-}
-
-.resolve-chip--notfound {
-  background: rgba(233, 20, 41, 0.03);
-  border-color: rgba(233, 20, 41, 0.12);
-}
-.resolve-chip--notfound .resolve-chip__status-icon {
-  background: var(--danger);
-  color: #ffffff;
-}
-
-.resolve-chip--pending {
-  opacity: 0.6;
-}
-
-.resolve-chip:hover:not(.resolve-chip--pending) {
-  transform: scale(1.02);
-  box-shadow: var(--shadow-sm);
 }
 
 /* --------------------------------------------------------------------------
@@ -742,20 +521,10 @@ html[data-theme='dark'] .resolve-songs-panel__header:hover {
   border-top-color: #ffffff;
 }
 
-.resolve-spinner--small {
-  width: 12px;
-  height: 12px;
-  border-width: 1.5px;
-}
-
 @media (max-width: 768px) {
   .resolve-status-grid {
     grid-template-columns: 1fr;
     gap: 12px;
-  }
-
-  .resolve-results-grid {
-    grid-template-columns: 1fr;
   }
 
   .resolve-card {
@@ -772,10 +541,6 @@ html[data-theme='dark'] .resolve-songs-panel__header:hover {
     align-items: center !important;
     gap: 8px 5px !important;
     padding: 0px !important; /* Reduced padding */
-  }
-
-  .resolve-songs-panel__title-group {
-    display: contents !important;
   }
 
   .resolve-songs-panel__chevron {
@@ -797,17 +562,6 @@ html[data-theme='dark'] .resolve-songs-panel__header:hover {
     white-space: nowrap !important;
     justify-self: start !important;
     border-radius: 5px;
-  }
-
-  .resolve-songs-panel__repaste {
-    grid-area: repaste !important;
-    font-size: 12.5px !important;
-    padding: 4px 8px !important;
-    white-space: nowrap !important;
-    justify-self: end !important;
-    background: var(--bg) !important;
-    border: 1px solid var(--border) !important;
-    margin-left: 0 !important;
   }
 }
 

@@ -9,7 +9,7 @@ Public API
   normalize_key(title, artist?, raw_text?) → str
   get(title, artist?, raw_text?)           → ResolvedMatch dict | None
   set(title, artist?, match, raw_text?)    → None
-  get_stats() / clear() / entries()
+  get_stats() / clear()
 """
 
 from __future__ import annotations
@@ -85,7 +85,3 @@ def clear() -> None:
     _session_hits   = 0
     _session_misses = 0
     logger.info("[MatchCache] Cache cleared.")
-
-
-def entries() -> list[dict]:
-    return [{"key": k, "match": v} for k, (_, v) in _store.items()]

@@ -23,9 +23,7 @@
   /* status */
   --danger: #e91429;
   --danger-bg: rgba(233, 20, 41, 0.1);
-  --warning: #ffa42b;
   --warning-bg: rgba(255, 164, 43, 0.1);
-  --success: #1db954;
   --success-bg: rgba(29, 185, 84, 0.1);
 
   /* misc */
@@ -53,7 +51,6 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-
 
 /* ── Dark mode — manual override (data-theme="dark" on <html>) ── */
 html[data-theme='dark'] {
@@ -192,16 +189,6 @@ code {
 @keyframes crate-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes crate-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
   }
 }
 

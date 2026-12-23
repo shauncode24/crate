@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { extractSongs, extractSongsBasic } from '../../extraction/extract.js';
+import { extractSongs, extractSongsBasic } from '../../api/extractApi.js';
 import { formatErrorMessage } from '../../lib/errors.js';
 import { MAX_FILE_BYTES, MAX_SONGS, nameFromFile, readSongFile } from '../../lib/importFile.js';
 import RecentImports from './RecentImports.jsx';

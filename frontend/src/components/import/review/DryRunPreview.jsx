@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import './dryRunPreview.css';
-import './import/review/review.css';
-import SummaryStickyBar from './import/review/SummaryStickyBar.jsx';
-import AutoMatchedSection from './import/review/AutoMatchedSection.jsx';
-import MissingTracksSection from './import/review/MissingTracksSection.jsx';
-import ReviewTrackSection from './import/review/ReviewTrackSection.jsx';
+import './DryRunPreview.css';
+import './review.css';
+import SummaryStickyBar from './SummaryStickyBar.jsx';
+import AutoMatchedSection from './AutoMatchedSection.jsx';
+import MissingTracksSection from './MissingTracksSection.jsx';
+import ReviewTrackSection from './ReviewTrackSection.jsx';
 
 const topScore = (match) => (match.topCandidates?.[0] ?? match.allCandidates?.[0])?.score?.final ?? 0;
 

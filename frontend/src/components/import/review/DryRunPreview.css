@@ -1,5 +1,5 @@
 /* ==========================================================================
-   dryRunPreview.css — WIZARD LAYOUT DESIGN OVERHAUL (MATCHED & COLLAPSED HEIGHTS)
+   DryRunPreview.css — WIZARD LAYOUT DESIGN OVERHAUL (MATCHED & COLLAPSED HEIGHTS)
    ========================================================================== */
 
 .drp {
@@ -7,7 +7,7 @@
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  padding-bottom: 80px; /* Space for sticky bottom missing banner */
+  padding-bottom: 80px; /* Space below the last section */
 }
 
 /* --------------------------------------------------------------------------
@@ -276,42 +276,6 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
   box-sizing: border-box;
 }
 
-/* Wizard empty / success state screen */
-.review-wizard-empty {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: 40px 24px;
-  text-align: center;
-  max-width: 800px; /* Match card width */
-  width: 100%;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  box-sizing: border-box;
-}
-
-.review-wizard-empty__icon {
-  font-size: 40px;
-  animation: bounce 2s infinite;
-}
-
-.review-wizard-empty__title {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--text-h);
-}
-
-.review-wizard-empty__subtitle {
-  font-size: 14px;
-  color: var(--text-muted);
-  max-width: 380px;
-  line-height: 1.5;
-}
-
 /* --------------------------------------------------------------------------
    3. Song Review Block & Alternates Swatches
    -------------------------------------------------------------------------- */
@@ -481,13 +445,7 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
   background: var(--brand-hover);
 }
 
-.review-primary-card__confirmed-badge {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--brand-ink);
-}
-
-/* Swatches Option List styling (Chips layout) */
+/* Other versions */
 .review-swatches-section {
   display: flex;
   flex-direction: column;
@@ -500,75 +458,6 @@ html[data-theme='dark'] .drp-sticky-summary__warning-banner {
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-}
-
-.review-swatches-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  height: 94px; /* Fixed height for exactly 2 rows of chips to prevent card height jumps */
-  align-items: flex-start; /* Prevent individual chips from stretching vertically */
-  align-content: flex-start; /* Keep rows packed tightly at the top */
-}
-
-.review-swatch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  padding: 5px 10px; /* Slightly more compact chip padding */
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  max-width: 100%;
-  text-align: left;
-}
-
-.review-swatch:hover {
-  border-color: var(--text-muted);
-  background: var(--bg-elevated);
-}
-
-.review-swatch--active {
-  border-color: var(--brand);
-  background: rgba(29, 185, 84, 0.05);
-}
-
-.review-swatch__thumb {
-  width: 24px;
-  height: 24px;
-  border-radius: 2px;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.review-swatch__info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.review-swatch__title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-h);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.review-swatch__dup-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--warning);
-  display: inline-block;
-}
-
-.review-swatch__artist {
-  font-size: 11px;
-  color: var(--text-muted);
 }
 
 /* Actions Row inside Review block */
@@ -628,31 +517,6 @@ html[data-theme='dark'] .song-review-block--skipped {
   font-size: 13px;
   font-weight: 700;
   margin-bottom: 2px;
-}
-
-.song-review-block__skipped-message {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.song-review-block__skipped-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  line-height: 1;
-}
-
-.song-review-block__contents {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.song-review-block__contents--skipped {
-  opacity: 0.5;
-  transition: opacity 0.2s ease;
 }
 
 .review-undo-btn {
@@ -928,10 +792,6 @@ html[data-theme='dark'] .song-review-block--skipped {
   color: var(--text-h);
 }
 
-.auto-track-item__action-btn--reset {
-  color: var(--danger);
-}
-
 .auto-track-item__expansion {
   margin-top: 10px;
   border-top: 1px dashed var(--border);
@@ -942,161 +802,12 @@ html[data-theme='dark'] .song-review-block--skipped {
   opacity: 0.6;
 }
 
-.auto-track-item__skipped {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-grow: 1;
-}
-
-.auto-track-item__skipped-label {
-  font-size: 9px;
-  font-weight: 700;
-  color: var(--danger);
-  background: var(--danger-bg);
-  padding: 1px 4px;
-  border-radius: 2px;
-}
-
-.auto-track-item__skipped-title {
-  text-decoration: line-through;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
 /* --------------------------------------------------------------------------
-   5. Bottom Not Found Dismissible Banner
-   -------------------------------------------------------------------------- */
-.drp-missing-banner {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 40px);
-  max-width: 800px; /* Matched to song cards */
-  z-index: 50;
-  background: rgba(24, 24, 24, 0.96);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-md);
-  padding: 12px 20px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  animation: drpBannerSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  color: #ffffff;
-  box-sizing: border-box;
-}
-
-html[data-theme='light'] .drp-missing-banner {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid var(--border);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-  color: var(--text-h);
-}
-
-.drp-missing-banner__content {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.drp-missing-banner__text {
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-.drp-missing-banner__copy-btn {
-  background: rgba(255, 255, 255, 0.15);
-  border: none;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 6px 12px;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-html[data-theme='light'] .drp-missing-banner__copy-btn {
-  background: var(--border);
-  color: var(--text-h);
-}
-
-.drp-missing-banner__copy-btn:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
-html[data-theme='light'] .drp-missing-banner__copy-btn:hover {
-  background: #e2e2e2;
-}
-
-.drp-missing-banner__dismiss-btn {
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 4px 8px;
-}
-
-html[data-theme='light'] .drp-missing-banner__dismiss-btn {
-  color: var(--text-muted);
-}
-
-.drp-missing-banner__dismiss-btn:hover {
-  color: #ffffff;
-}
-html[data-theme='light'] .drp-missing-banner__dismiss-btn:hover {
-  color: var(--text-h);
-}
-
-@keyframes drpBannerSlideUp {
-  from {
-    transform: translate(-50%, 40px);
-    opacity: 0;
-  }
-  to {
-    transform: translate(-50%, 0);
-    opacity: 1;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   6. General Thumbnails & Duplicate Vocabs
+   6. General Thumbnails
    -------------------------------------------------------------------------- */
 .review-thumb--small {
   width: 32px;
   height: 32px;
-}
-
-.review-duplicate-badge {
-  background: var(--warning-bg);
-  border: 1px solid rgba(255, 164, 43, 0.2);
-  color: #d97706;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  padding: 1px 5px;
-  border-radius: var(--radius-sm);
-  text-transform: uppercase;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-html[data-theme='dark'] .review-duplicate-badge {
-  color: var(--warning-ink);
-}
-
-@keyframes bounce {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1208,42 +919,6 @@ html[data-theme='dark'] .review-duplicate-badge {
     line-height: 1.3 !important;
   }
   
-  .auto-track-item__skipped {
-    display: flex !important;
-    align-items: center !important;
-    flex-direction: row !important;
-    flex-wrap: wrap !important; /* Let details wrap */
-    gap: 4px 8px !important;
-    flex: 1 !important;
-    min-width: 140px !important;
-  }
-
-  .auto-track-item__skipped-label {
-    font-size: 8.5px !important;
-    padding: 1px 4px !important;
-    flex-shrink: 0;
-  }
-
-  .auto-track-item__skipped-title {
-    font-size: 12.5px !important;
-    white-space: normal !important; /* Let text wrap */
-    word-break: break-word !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-    flex: 1 !important;
-    min-width: 120px !important;
-    text-decoration: line-through !important;
-    color: var(--text-muted) !important;
-  }
-
-  .auto-track-item__skipped-reason {
-    font-size: 11px !important;
-    color: var(--text-muted) !important;
-    white-space: normal !important;
-    word-break: break-word !important;
-    flex-shrink: 0;
-  }
-  
   .auto-track-item__actions {
     display: flex !important;
     flex-direction: row !important;
@@ -1283,16 +958,6 @@ html[data-theme='dark'] .review-duplicate-badge {
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
-  }
-
-  .review-option-card__dup-note {
-    width: 100% !important;
-    max-width: 100% !important;
-    flex-shrink: 0 !important;
-    white-space: normal !important;
-    word-break: keep-all !important;
-    line-height: 1.25 !important;
-    margin-top: 4px !important;
   }
   
   .review-option-card__title {
@@ -1343,18 +1008,10 @@ html[data-theme='dark'] .review-duplicate-badge {
     }
   }
 
-  .review-alternates-actions {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
   .song-review-block__header {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
-  }
-  .song-review-block__badges {
-    align-self: flex-start;
   }
 
   /* Sticky Summary responsive column layout */
@@ -1390,56 +1047,6 @@ html[data-theme='dark'] .review-duplicate-badge {
     width: 100%;
     padding: 10px;
     text-align: center;
-  }
-
-  /* Allow swatches to fold naturally and not exceed screen height limits */
-  .review-swatches-list {
-    height: auto !important;
-    min-height: auto !important;
-    width: 100% !important;
-  }
-
-  .review-swatch {
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
-  .drp-missing-banner {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important; /* Center the Dismiss button */
-    bottom: 10px !important;
-    width: calc(100% - 20px) !important;
-    padding: 10px 14px !important;
-    gap: 8px !important;
-  }
-
-  .drp-missing-banner__content {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    width: 100% !important;
-    flex-wrap: nowrap !important; /* Prevent View list from wrapping */
-    gap: 12px !important;
-  }
-
-  .drp-missing-banner__text {
-    font-size: 12.5px !important;
-    line-height: 1.3 !important;
-    text-align: left !important;
-  }
-
-  .drp-missing-banner__copy-btn {
-    font-size: 11.5px !important;
-    padding: 4px 10px !important;
-    flex-shrink: 0 !important;
-  }
-
-  .drp-missing-banner__dismiss-btn {
-    font-size: 12.5px !important;
-    padding: 4px 8px !important;
-    text-align: center !important;
-    width: auto !important;
   }
 
   /* Collapsible Section mobile layout */
@@ -1625,24 +1232,8 @@ html[data-theme='dark'] .review-duplicate-badge {
 }
 
 /* --------------------------------------------------------------------------
-   8. Inline Alternates Picker (under AutoMatchedSection and ReadyTrackSection)
+   8. Alternate Version Options
    -------------------------------------------------------------------------- */
-.review-alternates-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  padding: 4px 0;
-}
-
-.review-alternates-picker__label {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 2px;
-}
 
 .review-alternates-list {
   display: flex;
@@ -1756,39 +1347,8 @@ html[data-theme='dark'] .review-option-card--selected {
   flex-shrink: 0;
 }
 
-.review-alternates-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.review-text-btn {
-  background: none;
-  border: none;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  transition: all 0.15s ease;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.review-text-btn:hover {
-  color: var(--text-h);
-  background: var(--border);
-}
-
-.review-text-btn--danger:hover {
-  color: var(--danger);
-  background: var(--danger-bg);
-}
-
 /* --------------------------------------------------------------------------
-   9. Custom Modal Popup for Missing Tracks
+   9. Custom Modal Popup
    -------------------------------------------------------------------------- */
 .drp-modal-overlay {
   position: fixed;
@@ -1860,54 +1420,6 @@ html[data-theme='light'] .drp-modal-overlay {
   overflow: hidden;
 }
 
-.drp-modal-text {
-  font-size: 13.5px;
-  color: var(--text);
-  line-height: 1.4;
-  margin: 0;
-}
-
-.drp-modal-list {
-  max-height: 300px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-}
-
-.drp-modal-list-item {
-  display: flex;
-  gap: 10px;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--text-h);
-}
-
-.drp-modal-item-num {
-  font-weight: 700;
-  color: var(--text-muted);
-  min-width: 18px;
-}
-
-.drp-modal-item-info {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.drp-modal-item-title {
-  font-weight: 700;
-  color: var(--text-h);
-}
-
-.drp-modal-item-artist {
-  color: var(--text-muted);
-}
-
 .drp-modal-footer {
   padding: 14px 20px;
   border-top: 1px solid var(--border);
@@ -1916,14 +1428,6 @@ html[data-theme='light'] .drp-modal-overlay {
   align-items: center;
   gap: 12px;
   background: var(--bg-elevated);
-}
-
-.drp-modal-copied-toast {
-  color: var(--brand-ink);
-  font-size: 12.5px;
-  font-weight: 700;
-  margin-right: auto;
-  animation: drpFadeIn 0.15s ease-out;
 }
 
 .drp-modal-btn {

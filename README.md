@@ -82,7 +82,6 @@ which the review screen, the import and the report all use.
 | `LLM_RATE_LIMIT` | backend | 20 extractions per minute per client |
 | `RATE_LIMIT` | backend | 120 requests per minute per client |
 | `FORWARDED_ALLOW_IPS` | backend | `127.0.0.1`; address of your reverse proxy (set it in the process environment, not `.env`) |
-| `ENABLE_DEBUG_ENDPOINTS` | backend | off; enables the cache routes and 429 simulation |
 
 ## Deployment
 

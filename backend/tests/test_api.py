@@ -20,7 +20,6 @@ SONGS = {"songs": [{"title": "Yellow", "artist": "Coldplay", "rawText": "Yellow 
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.delenv("ENABLE_DEBUG_ENDPOINTS", raising=False)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr(main, "_limiter", RateLimiter())
     monkeypatch.setattr(auth, "_verified", OrderedDict())
@@ -73,7 +72,7 @@ def test_expired_token_is_reported(client, monkeypatch):
     assert out[-1] == {"type": "error", "message": "expired"}
 
 
-def test_debug_routes_are_off_by_default(client):
+def test_cache_is_not_exposed(client):
     assert client.get("/api/resolve/cache").status_code == 404
     assert client.delete("/api/resolve/cache").status_code == 404
 

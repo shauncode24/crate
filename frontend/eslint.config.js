@@ -5,13 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'deps', '.vite', 'test-results', 'playwright-report']),
-  // Unused components superseded by pages/ImportPage.jsx, pending removal.
-  globalIgnores([
-    'src/components/importPipeline.jsx',
-    'src/components/resolverPlayground.jsx',
-    'src/components/songsInput.jsx',
-  ]),
+  globalIgnores(['dist', '.vite', 'test-results', 'playwright-report']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -24,8 +18,7 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
     rules: {
-      // `import React` is harmless with the automatic JSX runtime.
-      'no-unused-vars': ['error', { varsIgnorePattern: '^React$', caughtErrorsIgnorePattern: '^_' }],
+      'no-unused-vars': ['error', { caughtErrorsIgnorePattern: '^_' }],
       'no-empty': ['error', { allowEmptyCatch: true }],
     },
   },

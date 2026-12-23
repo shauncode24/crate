@@ -122,7 +122,7 @@ function saveTokens({ access_token, refresh_token, expires_in }) {
   localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(tokens));
 }
 
-export function getTokens() {
+function getTokens() {
   const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
   try {
     return raw ? JSON.parse(raw) : null;

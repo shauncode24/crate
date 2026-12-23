@@ -11,7 +11,7 @@ Thresholds:
 
 from __future__ import annotations
 
-# ── Tunable thresholds (mirrors matchConfig.js) ───────────────────────────────
+# ── Tunable thresholds ───────────────────────────────────────────────────────
 
 AUTO_ACCEPT_THRESHOLD  = 0.80
 REVIEW_FLOOR           = 0.50

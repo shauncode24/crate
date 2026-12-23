@@ -1,4 +1,4 @@
-import DryRunPreview from '../dryRunPreview.jsx';
+import DryRunPreview from './review/DryRunPreview.jsx';
 import PlaylistNamingCard from './review/PlaylistNamingCard.jsx';
 import './Step3Preview.css';
 

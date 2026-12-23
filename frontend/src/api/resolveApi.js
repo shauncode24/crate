@@ -38,27 +38,7 @@ export async function resolveSongs(songs, spotifyAccessToken) {
 }
 
 /**
- * Fetch cache stats and all stored entries from the backend.
- * Used by the cache debug panel.
- *
- * @returns {Promise<{ stats: object, entries: Array<{ key: string, match: object }> }>}
- */
-export async function getCacheState() {
-  const res = await fetch(`${API_BASE}/api/resolve/cache`);
-  if (!res.ok) throw new Error(`Cache fetch error ${res.status}`);
-  return res.json();
-}
-
-/**
- * Wipe the server-side cache.
- */
-export async function clearCache() {
-  const res = await fetch(`${API_BASE}/api/resolve/cache`, { method: 'DELETE' });
-  if (res.status !== 204 && !res.ok) throw new Error(`Cache clear error ${res.status}`);
-}
-
-/**
- * Resolve songs via the streaming endpoint (Phase 8 test harness).
+ * Resolve songs via the streaming endpoint.
  * Reads the response as newline-delimited JSON and calls onEvent for each
  * line: {type:"progress"|"retry"|"done", ...}.
  *
@@ -67,9 +47,8 @@ export async function clearCache() {
  * @param {(event: object) => void} onEvent
  * @param {object} [options]
  * @param {AbortSignal} [options.signal] — cancels the search
- * @param {number|null} [options.simulate429At] — TODO(phase-8-cleanup): dev-only fault injection
  */
-export async function resolveSongsStream(songs, spotifyAccessToken, onEvent, { signal, simulate429At = null } = {}) {
+export async function resolveSongsStream(songs, spotifyAccessToken, onEvent, { signal } = {}) {
   const res = await fetch(`${API_BASE}/api/resolve/stream`, {
     method: 'POST',
     signal,
@@ -77,10 +56,7 @@ export async function resolveSongsStream(songs, spotifyAccessToken, onEvent, { s
       'Content-Type':  'application/json',
       'Authorization': `Bearer ${spotifyAccessToken}`,
     },
-    body: JSON.stringify({
-      songs,
-      ...(simulate429At != null ? { simulate429At } : {}),
-    }),
+    body: JSON.stringify({ songs }),
   });
 
   if (!res.ok) throw await backendError(res);

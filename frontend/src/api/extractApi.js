@@ -1,5 +1,5 @@
 /**
- * extract.js — pasted text → songs, via the backend.
+ * extractApi.js — pasted text → songs, via the backend.
  *
  * Returns { songs: [{ title, artist }], playlistName, playlistDescription, method }
  * where method is "ai", or "basic" when the text was read as a plain list.
