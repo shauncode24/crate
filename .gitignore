@@ -42,3 +42,5 @@ venv/
 # Playwright
 test-results/
 playwright-report/
+
+brag-output
